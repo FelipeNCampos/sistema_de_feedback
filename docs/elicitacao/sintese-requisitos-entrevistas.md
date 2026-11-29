@@ -1,8 +1,8 @@
 # Síntese dos requisitos das entrevistas
 
-Sistema de feedback e gestão de competências. A disciplina pede a síntese das entrevistas, no plural. Até esta versão existe uma entrevista. Os requisitos abaixo saem somente dela. Nada aqui antecipa a segunda fonte.
+Sistema de feedback e gestão de competências. A disciplina pede a síntese das entrevistas, no plural. As tabelas abaixo saem da entrevista 1. A entrevista 2 já está transcrita e ainda não foi incorporada a estes identificadores `E1-*`.
 
-Fontes: [roteiro](entrevista-01-roteiro.md) e [transcrição](entrevista-01-transcricao.md). Data da conversa: 20/10/2026. Entrevistada: Adriana Silveira de Souza, Instituto de Informática, mestrado, cliente do domínio. Telefone +55 62 8242-6161. E-mail adriana.silveira@ufg.br. A segunda entrevista está prevista com Nádia Decisão (+55 62 8106-1078 e +55 62 9281-5981) e ainda não foi realizada.
+Fontes da entrevista 1: [roteiro](entrevista-01-roteiro.md) e [transcrição](entrevista-01-transcricao.md). Data da conversa: 20/10/2026. Entrevistada: Adriana Silveira de Souza, Instituto de Informática, mestrado, cliente do domínio. Telefone +55 62 8242-6161. E-mail adriana.silveira@ufg.br. A entrevista 2, com Nádia Decisão, está no [roteiro](entrevista-02-roteiro.md) e na [transcrição](entrevista-02-transcricao.md). Duração registrada: 28 minutos. A data não consta no registro. Telefones +55 62 8106-1078 e +55 62 9281-5981.
 
 ## 1. O que a fonte sabe
 
@@ -129,9 +129,9 @@ Ela também separou sistema sociotécnico de software: pessoas grosseiras ou uma
 
 Para a etapa seguinte do trabalho, ela aceitou que a arquitetura e o design implementem um recorte menor do que a especificação de requisitos. O exemplo dado foi ficar só em gestor e colaborador. Os requisitos desta síntese permanecem no mapa amplo. O recorte de implementação é decisão posterior do grupo.
 
-## 9. Lacunas que a segunda entrevista precisa fechar
+## 9. Lacunas que a entrevista 2 não fechou
 
-A primeira fonte é Adriana Silveira de Souza, especialista do processo, em conversa de aula. A próxima entrevista está marcada com Nádia Decisão (+55 62 8106-1078 e +55 62 9281-5981). Faltam, nessa segunda fonte, quem recebe feedback no trabalho e quem opera o rito em RH ou gestão, no manual ou numa ferramenta.
+A entrevista 2, com Nádia Decisão, já foi feita. O [roteiro](entrevista-02-roteiro.md) reescreve as perguntas da chamada e a [transcrição](entrevista-02-transcricao.md) traz as respostas. Ela falou como usuária da rotina: rascunho privado, edição até a visualização, adendo depois disso, painel de plano, lembrete na plataforma com resumo por e-mail e indicação de quem vê cada registro. Os pontos abaixo continuam sem resposta nessa fonte.
 
 Pontos ainda sem resposta fechada:
 
@@ -174,4 +174,4 @@ Decisões do grupo que fecham pontos ainda abertos nesta síntese: a rodada usa 
 
 A [especificação IEEE 830](../requisitos/especificacao-requisitos-ieee830.md) e o [domínio](../modelagem/dominio.md) são anteriores a esta transcrição. Neles, 360, autoavaliação, plano de ação e metas ainda aparecem como extensão, e a escala é 0 a 10, 0 a 5 ou booleano. A lista geral já trouxe 360, autoavaliação e plano para o escopo, e fixou a nota da rodada em 1 a 5. Esses dois arquivos antigos não devem ser usados como lista de requisitos.
 
-A segunda entrevista, com Nádia Decisão, ainda não foi feita. Até lá, `E1-*` descreve só a fonte Adriana Silveira de Souza.
+A entrevista 2 está versionada no [roteiro](entrevista-02-roteiro.md) e na [transcrição](entrevista-02-transcricao.md). Os identificadores `E1-*` desta síntese continuam descrevendo só Adriana Silveira de Souza. O que Nádia Decisão disse ainda não ganhou identificador próprio aqui.

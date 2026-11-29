@@ -1,6 +1,6 @@
 # Entrevista 1 — Transcrição
 
-Transcrição da entrevista de elicitação do sistema de feedback e gestão de competências. Esta é a primeira das duas entrevistas pedidas pela disciplina. A segunda, com Nádia Decisão, ainda não foi realizada. O roteiro das perguntas está em [entrevista-01-roteiro.md](entrevista-01-roteiro.md).
+Transcrição da entrevista de elicitação do sistema de feedback e gestão de competências. Esta é a primeira das duas entrevistas pedidas pela disciplina. A segunda, com Nádia Decisão, está em [entrevista-02-transcricao.md](entrevista-02-transcricao.md). O roteiro das perguntas desta entrevista está em [entrevista-01-roteiro.md](entrevista-01-roteiro.md).
 
 ## 1. Identificação
 
@@ -255,7 +255,10 @@ Transcrição da folha “Entrevista Projeto Final Domínios”. A letra registr
 | --- | --- |
 | Entrevista | 2 de 2 |
 | Entrevistada prevista | Nádia Decisão |
-| Situação | Ainda não realizada |
+| Situação | Transcrita. A data não consta no registro. Duração: 28 minutos. |
+| Função registrada | Cliente potencial e usuária final, na rotina operacional |
 | Telefones | +55 62 8106-1078 e +55 62 9281-5981 |
+| Roteiro | [entrevista-02-roteiro.md](entrevista-02-roteiro.md) |
+| Transcrição | [entrevista-02-transcricao.md](entrevista-02-transcricao.md) |
 
-Função, departamento, formação, usuário e e-mail de Nádia Decisão ainda não foram informados. A entrevistada 1 indicou, para a segunda fonte, alguém de RH ou da gestão que ministre feedback, no manual ou em ferramenta.
+Departamento, formação e e-mail não aparecem no registro dessa chamada. O roteiro reescreve as perguntas na ordem da conversa. As respostas estão na transcrição.
