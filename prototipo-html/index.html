@@ -1,0 +1,1848 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sistema de feedback</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Sistema de feedback: protótipo navegável. Visual do protótipo de design (oliva sobre osso). */
+:root {
+  --fundo: #ecebe7;
+  --painel: #f7f6f2;
+  --branco: #ffffff;
+  --texto: #1f2509;
+  --oliva: #38450f;
+  --oliva-2: #4a5a17;
+  --mudo: #636a4c;
+  --mudo-2: #4a5330;
+  --claro: #c9ccb4;
+  --borda: #c9c6bd;
+  --chip: #e1dfd9;
+  --chip-2: #d6d3cb;
+  --pos: #3f5a0c; --pos-bg: #dfe5c8;
+  --con: #22507a; --con-bg: #d6e1ea;
+  --aviso: #7a4f00; --aviso-bg: #f1e1bd;
+  --erro: #8f2a1d; --erro-bg: #f1d7d1;
+  --foco: #2d6a9f;
+  --serif: 'Source Serif 4', Georgia, serif;
+  --sans: 'Libre Franklin', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--fundo); color: var(--texto); font-family: var(--sans); font-size: 15px; line-height: 1.5; font-variant-numeric: tabular-nums; }
+h1, h2, h3 { margin: 0; letter-spacing: -0.02em; line-height: 1.15; }
+h1 { font-size: 36px; letter-spacing: -0.03em; }
+h2 { font-size: 22px; }
+h3 { font-size: 18px; }
+p { margin: 0; }
+ul, ol { margin: 0; padding: 0; list-style: none; }
+a { color: var(--texto); text-underline-offset: 3px; }
+a:hover { color: var(--oliva); }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--foco); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Estrutura ---------- */
+.app { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.lateral { position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--oliva); color: var(--fundo); padding: 20px 14px; display: flex; flex-direction: column; gap: 24px; }
+.marca { display: block; padding: 4px 10px; font-weight: 700; font-size: 17px; color: var(--fundo); text-decoration: none; letter-spacing: -0.01em; }
+.marca:hover { color: var(--branco); }
+.nav { display: flex; flex-direction: column; gap: 2px; }
+.nav a, .lateral .sair { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 4px; text-decoration: none; color: var(--claro); font-weight: 500; min-height: 44px; border: 0; background: none; cursor: pointer; width: 100%; text-align: left; }
+.nav a:hover, .lateral .sair:hover { background: var(--oliva-2); color: var(--fundo); }
+.nav a[aria-current="page"] { background: var(--fundo); color: var(--oliva); font-weight: 600; }
+.lateral-pe { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
+.dar { display: flex; align-items: center; justify-content: center; gap: 8px; background: var(--fundo); color: var(--oliva); border-radius: 4px; padding: 12px; font-weight: 700; text-decoration: none; min-height: 44px; }
+.dar:hover { background: var(--branco); color: var(--oliva); }
+.dar[aria-current="page"] { box-shadow: inset 0 0 0 2px var(--claro); }
+
+.principal { min-width: 0; padding: 12px 32px 64px; }
+.topo { display: flex; justify-content: flex-end; align-items: center; gap: 12px; padding-bottom: 8px; position: relative; }
+.topo .marca-movel { display: none; margin-right: auto; font-weight: 700; font-size: 17px; text-decoration: none; }
+.quem { display: flex; align-items: center; gap: 10px; line-height: 1.25; min-width: 0; }
+.quem-txt { min-width: 0; }
+.conteudo { max-width: 1180px; }
+.conteudo:focus { outline: none; }
+.ib.movel-sair { display: none; }
+
+.barra-movel { display: none; }
+
+/* ---------- Notificações ---------- */
+.ib { width: 44px; height: 44px; display: grid; place-items: center; border: 0; background: transparent; border-radius: 4px; color: var(--mudo-2); cursor: pointer; position: relative; flex: none; }
+.ib:hover { background: var(--chip); }
+.contador { position: absolute; top: 5px; right: 5px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; background: var(--erro); color: var(--branco); font-size: 11px; font-weight: 700; display: grid; place-items: center; line-height: 1; }
+.notifs { position: absolute; top: 52px; right: 0; z-index: 30; width: min(380px, calc(100vw - 32px)); background: var(--branco); border-radius: 6px; box-shadow: 0 2px 4px rgba(31,37,9,.06), 0 18px 40px rgba(31,37,9,.16); padding: 8px; }
+.notifs h2 { font-size: 16px; padding: 8px 10px; }
+.notifs ul { max-height: 60vh; overflow-y: auto; }
+.notifs a { display: block; padding: 10px; border-radius: 4px; text-decoration: none; }
+.notifs a:hover { background: var(--painel); color: var(--texto); }
+.notifs .nova { font-weight: 600; }
+.notifs .vazio { padding: 10px; }
+
+/* ---------- Componentes ---------- */
+.painel { background: var(--painel); border-radius: 4px; padding: 24px; min-width: 0; }
+.cab { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px 24px; margin: 8px 0 24px; }
+.cab .sub { margin-top: 8px; color: var(--mudo-2); }
+.cab-painel { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.colunas { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; }
+.col-larga { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.col-estreita { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.pilha { display: flex; flex-direction: column; gap: 16px; }
+.grade-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border-radius: 4px; border: 0; background: var(--chip); color: var(--texto); font-weight: 600; text-decoration: none; cursor: pointer; min-height: 44px; text-align: center; }
+.btn:hover { background: var(--chip-2); color: var(--texto); }
+.btn.p { background: var(--oliva); color: var(--fundo); }
+.btn.p:hover { background: var(--oliva-2); color: var(--fundo); }
+.btn.claro { background: var(--fundo); color: var(--oliva); }
+.btn.claro:hover { background: var(--branco); color: var(--oliva); }
+.btn.vazado { background: transparent; color: inherit; box-shadow: inset 0 0 0 1px currentColor; }
+.btn.vazado:hover { background: rgba(255,255,255,.1); color: inherit; }
+.btn.pequeno { min-height: 36px; padding: 6px 12px; font-size: 14px; }
+.btn.grande { padding: 14px 22px; font-size: 16px; }
+.btn[disabled] { opacity: .45; cursor: not-allowed; }
+.botoes { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.voltar { display: inline-flex; align-items: center; gap: 6px; text-decoration: none; color: var(--mudo-2); font-weight: 500; margin-top: 8px; min-height: 44px; background: none; border: 0; padding: 0; cursor: pointer; }
+.voltar:hover { color: var(--texto); }
+.link { background: none; border: 0; padding: 0; color: var(--texto); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font-weight: 600; }
+
+.tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 8px; border-radius: 4px; font-size: 13px; font-weight: 600; background: var(--chip); color: var(--mudo-2); white-space: nowrap; }
+.tag.pos { background: var(--pos-bg); color: var(--pos); }
+.tag.con { background: var(--con-bg); color: var(--con); }
+.tag.aviso { background: var(--aviso-bg); color: var(--aviso); }
+.tag.erro { background: var(--erro-bg); color: var(--erro); }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.av { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 13px; flex: none; color: var(--texto); }
+.av.s { width: 28px; height: 28px; font-size: 11px; }
+.sm { font-size: 13px; }
+.mu { color: var(--mudo); }
+.q { font-family: var(--serif); font-style: italic; font-size: 17px; line-height: 1.5; }
+.w { font-family: var(--serif); font-size: 17px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.fato { display: grid; grid-template-columns: 5px minmax(0, 1fr); gap: 14px; }
+.fato::before { content: ''; border-radius: 1px; background: var(--pos); }
+.fato.construtivo::before { background: var(--con); }
+.fato p { overflow-wrap: anywhere; }
+
+.aviso-faixa { display: flex; gap: 10px; align-items: flex-start; background: var(--con-bg); color: var(--con); border-radius: 4px; padding: 12px 16px; margin-bottom: 16px; text-decoration: none; font-weight: 500; }
+.aviso-faixa:hover { color: var(--con); background: #cbd9e4; }
+.aviso-faixa svg { flex: none; margin-top: 2px; }
+.sucesso { background: var(--oliva); color: var(--fundo); border-radius: 4px; padding: 24px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 16px; }
+.sucesso p { color: var(--claro); margin-top: 6px; }
+.sucesso.alerta { background: #6e2318; }
+.sucesso.alerta p { color: #f1d7d1; }
+.sucesso:focus { outline: none; }
+
+/* lista de feedbacks */
+.fb { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 14px; align-items: start; padding: 16px; margin: 0 -16px; border-radius: 4px; text-decoration: none; }
+.fb:hover { background: var(--chip); color: var(--texto); }
+.fb-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.fb-data { white-space: nowrap; }
+.vazio { color: var(--mudo); padding: 8px 0; }
+.col-estreita .fb { grid-template-columns: auto minmax(0, 1fr); }
+.col-estreita .fb-data { grid-column: 2; margin-top: -8px; }
+.col-estreita .q { font-size: 16px; }
+
+/* roteiro (fatos → encerrar) */
+.roteiro { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; }
+.roteiro li { padding-top: 12px; font-size: 13px; color: var(--mudo); border-top: 6px solid var(--chip-2); overflow-wrap: anywhere; }
+.roteiro li.feito { color: var(--mudo-2); border-top-color: var(--oliva); }
+.roteiro li[aria-current="step"] { font-weight: 700; color: var(--texto); border-top-color: var(--oliva); }
+
+/* formulários */
+.form { display: flex; flex-direction: column; gap: 20px; }
+.campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.campo > label, .rotulo, legend { font-weight: 600; }
+.ajuda { font-size: 13px; color: var(--mudo); }
+.obrig { color: var(--erro); }
+input[type=text], input[type=email], input[type=password], input[type=date], input[type=time], select, textarea {
+  font: inherit; color: var(--texto); background: var(--branco); border: 1px solid var(--borda); border-radius: 4px; padding: 10px 12px; width: 100%; min-height: 44px; max-width: 100%;
+}
+.painel input[type=text], .painel input[type=email], .painel input[type=date], .painel input[type=time], .painel select, .painel textarea { background: var(--branco); }
+textarea { font-family: var(--serif); font-size: 17px; line-height: 1.55; resize: vertical; }
+input:hover, select:hover, textarea:hover { border-color: var(--mudo); }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--foco); box-shadow: 0 0 0 3px rgba(45,106,159,.2); }
+textarea::placeholder, input::placeholder { color: #75795f; }
+[aria-invalid="true"] { border-color: var(--erro) !important; }
+.erro-campo { font-size: 13px; color: var(--erro); font-weight: 600; }
+fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
+legend { padding: 0; margin-bottom: 8px; }
+.linha-campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; }
+.rodape-form { display: flex; flex-wrap: wrap; gap: 12px 16px; justify-content: space-between; align-items: center; }
+.cadeado { display: flex; gap: 6px; align-items: center; }
+
+/* escolha em bloco (tipo de feedback, resultado do plano) */
+.escolhas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.escolha { position: relative; display: block; cursor: pointer; }
+.escolha input { position: absolute; opacity: 0; inset: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.escolha span { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 4px; background: var(--chip); min-height: 56px; justify-content: center; }
+.escolha b { font-size: 16px; }
+.escolha small { font-size: 13px; opacity: .85; }
+.escolha:hover span { background: var(--chip-2); }
+.escolha input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 2px; }
+.escolha input:checked + span { background: var(--pos); color: var(--branco); }
+.escolha.con input:checked + span { background: var(--con); }
+.escolha.erro input:checked + span { background: var(--erro); }
+
+.marcar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 4px; background: var(--chip); cursor: pointer; min-height: 44px; }
+.marcar:hover { background: var(--chip-2); }
+.marcar input { width: 18px; height: 18px; accent-color: var(--oliva); flex: none; margin: 0; }
+.marcas { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.lista-dinamica { display: flex; flex-direction: column; gap: 8px; }
+.item-dinamico { display: flex; gap: 8px; align-items: center; }
+.item-dinamico input { flex: 1; }
+
+/* abas (pessoas) */
+.abas { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
+.aba { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px 6px 6px; border-radius: 22px; border: 0; background: var(--chip); cursor: pointer; min-height: 44px; font-weight: 600; }
+.aba:hover { background: var(--chip-2); }
+.aba[aria-selected="true"] { background: var(--oliva); color: var(--fundo); }
+.aba .ok { color: inherit; display: inline-flex; }
+
+/* notas 1 a 5 */
+.nota-linha { display: grid; grid-template-columns: minmax(140px, 1fr) auto; gap: 8px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--chip); }
+.notas { display: flex; gap: 6px; }
+.nota { position: relative; }
+.nota input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.nota span { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 4px; background: var(--chip); font-weight: 700; }
+.nota:hover span { background: var(--chip-2); }
+.nota input:checked + span { background: var(--oliva); color: var(--fundo); }
+.nota input:focus-visible + span { outline: 3px solid var(--foco); outline-offset: 2px; }
+.escala { display: flex; justify-content: space-between; gap: 8px; }
+
+/* resultado da rodada */
+.res { display: grid; grid-template-columns: minmax(130px, 180px) minmax(120px, 1fr) minmax(150px, auto); gap: 8px 16px; align-items: center; padding: 12px 0; border-top: 1px solid var(--chip); }
+.trilho { position: relative; height: 22px; }
+.trilho::before { content: ''; position: absolute; left: 0; right: 0; top: 10px; height: 2px; background: var(--chip-2); }
+.trilho .faixa { position: absolute; top: 9px; height: 4px; background: var(--claro); }
+.trilho .m { position: absolute; top: 3px; width: 16px; height: 16px; margin-left: -8px; border-radius: 50%; }
+.m.auto { background: var(--branco); box-shadow: inset 0 0 0 3px var(--oliva); }
+.m.outros { background: var(--con); }
+.legenda { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.ponto { width: 14px; height: 14px; border-radius: 50%; display: inline-block; }
+.ponto.auto { background: var(--branco); box-shadow: inset 0 0 0 3px var(--oliva); }
+.ponto.outros { background: var(--con); }
+.barra { height: 8px; border-radius: 4px; background: var(--chip-2); overflow: hidden; }
+.barra span { display: block; height: 100%; background: var(--oliva); border-radius: 4px; }
+
+/* tabelas */
+.rolagem { position: relative; overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -8px; padding: 0 8px; }
+table { border-collapse: collapse; width: 100%; }
+th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--chip); vertical-align: middle; }
+th { font-size: 13px; color: var(--mudo-2); font-weight: 600; white-space: nowrap; }
+td .pessoa { display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+tr.inativo td { color: var(--mudo); }
+.matriz td, .matriz th { text-align: center; }
+.matriz td:first-child, .matriz th:first-child { text-align: left; }
+.matriz input { width: 20px; height: 20px; accent-color: var(--oliva); }
+
+/* meu time */
+.cartoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.cartao { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 4px; background: var(--painel); text-decoration: none; }
+.cartao:hover { background: var(--chip); color: var(--texto); }
+.cartao b { font-size: 30px; letter-spacing: -0.02em; line-height: 1.1; }
+.cartao.alerta { background: var(--aviso-bg); color: var(--aviso); }
+.pessoas { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 28px; }
+.pessoa-cartao { background: var(--painel); border-radius: 4px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
+.pessoa-cartao.alerta { background: var(--aviso-bg); }
+.pessoa-cab { display: flex; gap: 12px; align-items: center; }
+.pessoa-cab span.sm { display: block; }
+.meses { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.meses i { height: 10px; border-radius: 2px; background: var(--chip-2); }
+.meses i.positivo { background: var(--pos); }
+.meses i.construtivo { background: var(--con); }
+.meses-rot { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; font-size: 11px; color: var(--mudo); margin-top: 4px; }
+.dados { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.dados dt { color: var(--mudo); }
+.dados dd { margin: 0; font-weight: 600; text-align: right; }
+.leg-cor { display: inline-block; width: 12px; height: 12px; border-radius: 2px; }
+
+/* datas */
+.datas { display: flex; flex-direction: column; gap: 14px; }
+.datas li { display: flex; gap: 14px; }
+.datas .quando { min-width: 76px; flex: none; }
+
+/* plano */
+.acao { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--chip); }
+.acao input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--oliva); margin: 0; }
+.acao.feita label { text-decoration: line-through; color: var(--mudo); }
+.checkins > li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 16px; padding: 14px 0; border-top: 1px solid var(--chip); }
+.coment { display: flex; gap: 10px; align-items: flex-start; }
+.coment + .coment, .coment + .form { margin-top: 12px; }
+.info { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0 0 16px; }
+.info dt { color: var(--mudo); }
+.info dd { margin: 0; font-weight: 600; }
+
+/* gráfico */
+.grafico { width: 100%; height: auto; display: block; }
+.grafico text { font-family: var(--sans); font-size: 12px; fill: var(--mudo); }
+
+/* login */
+.login { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 16px; }
+.login-caixa { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 24px; }
+.login-marca { font-weight: 700; font-size: 18px; color: var(--oliva); text-align: center; }
+.login-cartao { background: var(--branco); border-radius: 10px; padding: 36px; box-shadow: 0 1px 2px rgba(31,37,9,.05), 0 16px 40px rgba(31,37,9,.07); }
+.senha { position: relative; }
+.senha input { padding-right: 52px; }
+.senha .ib { position: absolute; right: 2px; top: 50%; transform: translateY(-50%); }
+.perfis { display: flex; flex-direction: column; gap: 8px; }
+.perfis legend { font-size: 13px; color: var(--mudo-2); }
+.perfil { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 6px; border: 0; text-align: left; cursor: pointer; min-height: 60px; background: var(--painel); }
+.perfil:hover { background: var(--chip); }
+.perfil[aria-pressed="true"] { background: var(--oliva); color: var(--fundo); }
+.perfil .sm { display: block; opacity: .8; }
+
+/* confirmação inline */
+.confirma { background: var(--aviso-bg); color: var(--aviso); border-radius: 4px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .lateral { display: none; }
+  .principal { padding: 8px 16px 104px; }
+  .topo { justify-content: flex-start; gap: 4px; padding: 4px 0 8px; }
+  .topo .marca-movel { display: block; color: var(--texto); }
+  .quem-txt { display: none; }
+  .ib.movel-sair { display: grid; }
+  .barra-movel { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: var(--oliva); padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); }
+  .barra-movel a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; color: var(--claro); text-decoration: none; font-size: 11px; font-weight: 600; border-radius: 4px; min-height: 52px; text-align: center; }
+  .barra-movel a[aria-current="page"] { background: var(--fundo); color: var(--oliva); }
+  h1 { font-size: 28px; }
+  .painel { padding: 18px; }
+  .cab { margin-bottom: 18px; }
+  .notifs { position: fixed; top: 60px; right: 16px; left: 16px; width: auto; }
+}
+@media (max-width: 700px) {
+  .cartoes-movel, .cartoes-movel tbody, .cartoes-movel tr, .cartoes-movel td { display: block; width: 100%; }
+  .cartoes-movel thead { display: none; }
+  .cartoes-movel tr { padding: 12px 0; border-bottom: 1px solid var(--chip); }
+  .cartoes-movel td { border: 0; padding: 3px 0; white-space: normal !important; min-width: 0 !important; }
+  .cartoes-movel td[data-rot] { display: flex; justify-content: space-between; gap: 12px; }
+  .cartoes-movel td[data-rot]::before { content: attr(data-rot); color: var(--mudo); font-size: 13px; }
+  .cartoes-movel td:first-child { padding-bottom: 6px; }
+  .cartoes-movel td:last-child { padding-top: 8px; }
+  .cartoes-movel td[data-rot="E-mail"] { overflow-wrap: anywhere; }
+}
+@media (max-width: 560px) {
+  .res { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .nota-linha { grid-template-columns: minmax(0, 1fr); }
+  .notas { justify-content: space-between; }
+  .nota span { width: 52px; }
+  .checkins > li { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .acao { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .acao .por { display: none; }
+  .escolhas { grid-template-columns: minmax(0, 1fr); }
+  .roteiro li { font-size: 11px; }
+  .login-cartao { padding: 28px 20px; }
+  .fb { grid-template-columns: auto minmax(0, 1fr); }
+  .fb-data { grid-column: 2; margin-top: -8px; }
+  .botoes .btn { flex: 1 1 auto; }
+}
+@media (max-width: 380px) {
+  .nota span { width: 44px; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<noscript>Este protótipo precisa de JavaScript ativado.</noscript>
+<script>
+/* Dados fictícios do protótipo. Tudo fica na memória do navegador
+   (sessionStorage): fechar a aba volta a estes dados. */
+
+// Data fixa do protótipo, para os prazos e lembretes fazerem sentido.
+var HOJE_ISO = '2026-11-17';
+
+var DADOS_INICIAIS = {
+  times: [
+    { id: 'produto', nome: 'Produto Digital', gestor: 'marina' },
+    { id: 'pessoas', nome: 'Pessoas', gestor: 'paulo' }
+  ],
+
+  cargos: ['Analista de sistemas', 'Analista de dados', 'Designer', 'Gestora de produto', 'Analista de RH'],
+
+  usuarios: [
+    { id: 'julia', nome: 'Júlia Ramos', email: 'julia.ramos@empresa.com.br', cargo: 'Analista de sistemas', time: 'produto', perfil: 'colaborador', ativo: true, cor: '#d3dbb5', especificas: [] },
+    { id: 'marina', nome: 'Marina Lopes', email: 'marina.lopes@empresa.com.br', cargo: 'Gestora de produto', time: 'produto', perfil: 'gestor', ativo: true, cor: '#c9d8e4', especificas: [] },
+    { id: 'isadora', nome: 'Isadora Melo', email: 'isadora.melo@empresa.com.br', cargo: 'Analista de sistemas', time: 'produto', perfil: 'colaborador', ativo: true, cor: '#ecd9b4', especificas: ['mod'] },
+    { id: 'rafael', nome: 'Rafael Souza', email: 'rafael.souza@empresa.com.br', cargo: 'Designer', time: 'produto', perfil: 'colaborador', ativo: true, cor: '#e3cad4', especificas: [] },
+    { id: 'tiago', nome: 'Tiago Nunes', email: 'tiago.nunes@empresa.com.br', cargo: 'Analista de sistemas', time: 'produto', perfil: 'colaborador', ativo: true, cor: '#cfd6cf', especificas: [] },
+    { id: 'beatriz', nome: 'Beatriz Costa', email: 'beatriz.costa@empresa.com.br', cargo: 'Analista de dados', time: 'produto', perfil: 'colaborador', ativo: true, cor: '#d9d2e6', especificas: [] },
+    { id: 'paulo', nome: 'Paulo Henrique', email: 'paulo.henrique@empresa.com.br', cargo: 'Analista de RH', time: 'pessoas', perfil: 'rh', ativo: true, cor: '#e8d3b0', especificas: [] },
+    { id: 'carla', nome: 'Carla Dias', email: 'carla.dias@empresa.com.br', cargo: 'Analista de sistemas', time: 'produto', perfil: 'colaborador', ativo: false, cor: '#d6d3cb', especificas: [] }
+  ],
+
+  // cargos: cargos em que a competência é fixa (RF04)
+  competencias: [
+    { id: 'com', nome: 'Comunicação', cargos: ['Analista de sistemas', 'Analista de dados', 'Designer', 'Gestora de produto', 'Analista de RH'] },
+    { id: 'pra', nome: 'Pontualidade e prazos', cargos: ['Analista de sistemas', 'Analista de dados', 'Designer'] },
+    { id: 'equ', nome: 'Trabalho em equipe', cargos: ['Analista de sistemas', 'Designer', 'Gestora de produto', 'Analista de RH'] },
+    { id: 'tec', nome: 'Qualidade técnica', cargos: ['Analista de sistemas', 'Analista de dados'] },
+    { id: 'mod', nome: 'Modelagem de dados', cargos: [] },
+    { id: 'lid', nome: 'Liderança', cargos: ['Gestora de produto'] }
+  ],
+
+  feedbacks: [
+    { id: 'f1', de: 'marina', para: 'julia', tipo: 'positivo', comp: 'pra', data: '2026-11-12',
+      fato: 'Entregou o relatório de indicadores da sprint 42 na sexta às 10h, um dia antes do combinado.',
+      texto: 'O time conseguiu revisar os números com calma antes da reunião com a diretoria, e a apresentação saiu sem correções de última hora. Obrigada por se organizar com antecedência.',
+      comentarios: [] },
+    { id: 'f2', de: 'rafael', para: 'julia', tipo: 'positivo', comp: 'equ', data: '2026-11-05',
+      fato: 'Ficou depois da daily de 04/11 para me explicar a regra de desconto e revisou comigo as telas de checkout.',
+      texto: 'Com isso terminei as telas no mesmo dia e evitamos retrabalho na sprint.',
+      comentarios: [] },
+    { id: 'f3', de: 'marina', para: 'julia', tipo: 'construtivo', comp: 'com', data: '2026-10-28',
+      fato: 'Na daily de 27/10, o atraso da integração com o sistema de pagamentos só apareceu quando o Rafael perguntou. O bloqueio existia desde 23/10.',
+      texto: 'Você tem resolvido muito bem os problemas técnicos da integração. Quando um bloqueio fica escondido por alguns dias, o time não consegue replanejar e o cliente recebe a notícia tarde. O que podemos fazer para que um bloqueio apareça no mesmo dia em que surge?',
+      comentarios: [{ autor: 'julia', data: '2026-10-28', texto: 'Entendi. Eu achava que conseguiria resolver sozinha antes de avisar. Topo montar um plano.' }] },
+    { id: 'f4', de: 'julia', para: 'beatriz', tipo: 'positivo', comp: 'tec', data: '2026-11-10',
+      fato: 'Montou a consulta do painel de vendas que reduziu o carregamento de 40 para 6 segundos.',
+      texto: 'O time comercial voltou a usar o painel nas reuniões de segunda.',
+      comentarios: [] },
+    { id: 'f5', de: 'marina', para: 'beatriz', tipo: 'positivo', comp: 'com', data: '2026-08-14',
+      fato: 'Na apresentação de 13/08, explicou os números do trimestre para o time comercial sem usar termos técnicos.',
+      texto: 'Todo mundo saiu da reunião sabendo o que fazer com os dados.',
+      comentarios: [] },
+    { id: 'f6', de: 'marina', para: 'isadora', tipo: 'construtivo', comp: 'mod', data: '2026-11-03',
+      fato: 'Na revisão de 31/10, o modelo de dados do módulo de pedidos chegou com o endereço repetido em três tabelas.',
+      texto: 'Você entrega rápido e com boa documentação. Com dados repetidos, cada correção precisa ser feita em três lugares e o risco de erro aumenta. O que pode ser feito para o modelo chegar à revisão já normalizado?',
+      comentarios: [] },
+    { id: 'f7', de: 'marina', para: 'rafael', tipo: 'construtivo', comp: 'pra', data: '2026-07-22',
+      fato: 'A versão final das telas de cadastro, combinada para 18/07, foi entregue em 22/07 sem aviso prévio.',
+      texto: 'As telas ficaram muito boas. Sem o aviso, o desenvolvimento ficou parado dois dias esperando. O que pode ser feito para o time saber antes quando um prazo vai escorregar?',
+      comentarios: [] },
+    { id: 'f8', de: 'beatriz', para: 'rafael', tipo: 'positivo', comp: 'equ', data: '2026-09-20',
+      fato: 'Ajustou os gráficos do painel de vendas no mesmo dia em que pedi, para a reunião de 19/09.',
+      texto: 'A reunião aconteceu com os números certos e o cliente aprovou o painel.',
+      comentarios: [] },
+    { id: 'f9', de: 'marina', para: 'tiago', tipo: 'positivo', comp: 'tec', data: '2026-04-02',
+      fato: 'Corrigiu em 01/04 o erro no cálculo de frete que afetava os pedidos do interior.',
+      texto: 'Os reclamos de clientes pararam no mesmo dia.',
+      comentarios: [] }
+  ],
+
+  planos: [
+    { id: 'p1', pessoa: 'julia', gestor: 'marina', feedback: 'f3', rodada: null,
+      objetivo: 'Comunicar bloqueios no mesmo dia em que aparecem',
+      acoes: [
+        { texto: 'Registrar todo bloqueio no quadro do time até o fim do dia', feita: true, por: 'julia' },
+        { texto: 'Falar dos bloqueios como primeiro assunto da daily', feita: true, por: 'marina' },
+        { texto: 'Combinar com a Marina um canal rápido para avisos urgentes', feita: false, por: 'julia' }
+      ],
+      checkins: [
+        { data: '2026-11-07', comentarios: [
+          { autor: 'marina', texto: 'Na semana passada os dois bloqueios da integração apareceram no mesmo dia. Bom começo.' },
+          { autor: 'julia', texto: 'O quadro ajudou. Ainda falta combinar o canal de urgência.' }
+        ] },
+        { data: '2026-11-21', comentarios: [] },
+        { data: '2026-12-05', comentarios: [] }
+      ],
+      fim: '2026-12-15', status: 'andamento' },
+    { id: 'p2', pessoa: 'isadora', gestor: 'marina', feedback: 'f6', rodada: null,
+      objetivo: 'Levar à revisão modelos de dados já normalizados',
+      acoes: [
+        { texto: 'Revisar o modelo com o checklist de normalização antes de enviar', feita: true, por: 'isadora' },
+        { texto: 'Pedir revisão prévia da Beatriz nos modelos novos', feita: false, por: 'marina' }
+      ],
+      checkins: [
+        { data: '2026-11-14', comentarios: [] },
+        { data: '2026-11-28', comentarios: [] }
+      ],
+      fim: '2026-12-12', status: 'andamento' }
+  ],
+
+  conversas: [
+    { id: 'c1', gestor: 'marina', pessoa: 'isadora', data: '2026-11-19', hora: '15:00', assunto: 'Plano de modelagem de dados' }
+  ],
+
+  // Rodadas encerradas guardam o resultado já calculado (autoavaliação x média dos outros).
+  rodadas: [
+    { id: 'r1', nome: 'Avaliação do 1º semestre de 2025', curto: '1º sem. 2025', gestor: 'marina', time: 'produto',
+      participantes: ['julia', 'isadora', 'rafael', 'tiago', 'beatriz'], comps: ['com', 'pra', 'equ', 'tec'],
+      prazo: '2025-06-30', anonimo: true, status: 'encerrada', respondeu: ['julia', 'isadora', 'rafael', 'tiago', 'beatriz'], respostas: {},
+      resultados: {
+        julia: { auto: [3, 3, 4, 4], outros: [2.6, 3.2, 4.0, 3.5], comentarios: [] },
+        isadora: { auto: [4, 3, 4, 4], outros: [3.6, 3.4, 4.0, 3.0], comentarios: [] },
+        rafael: { auto: [3, 3, 4, 4], outros: [3.5, 3.6, 4.2, 3.8], comentarios: [] },
+        tiago: { auto: [4, 4, 3, 5], outros: [3.4, 3.1, 3.5, 4.0], comentarios: [] },
+        beatriz: { auto: [3, 4, 4, 4], outros: [3.8, 4.2, 3.7, 4.3], comentarios: [] }
+      } },
+    { id: 'r2', nome: 'Avaliação do 2º semestre de 2025', curto: '2º sem. 2025', gestor: 'marina', time: 'produto',
+      participantes: ['julia', 'isadora', 'rafael', 'tiago', 'beatriz'], comps: ['com', 'pra', 'equ', 'tec'],
+      prazo: '2025-12-12', anonimo: true, status: 'encerrada', respondeu: ['julia', 'isadora', 'rafael', 'tiago', 'beatriz'], respostas: {},
+      resultados: {
+        julia: { auto: [4, 3, 4, 4], outros: [2.8, 3.4, 4.1, 3.8], comentarios: [] },
+        isadora: { auto: [4, 4, 4, 4], outros: [3.8, 3.6, 4.1, 3.1], comentarios: [] },
+        rafael: { auto: [3, 4, 4, 4], outros: [3.7, 3.8, 4.4, 3.9], comentarios: [] },
+        tiago: { auto: [4, 4, 4, 5], outros: [3.5, 3.3, 3.7, 4.1], comentarios: [] },
+        beatriz: { auto: [4, 5, 4, 5], outros: [4.0, 4.4, 3.8, 4.5], comentarios: [] }
+      } },
+    { id: 'r3', nome: 'Avaliação do 1º semestre de 2026', curto: '1º sem. 2026', gestor: 'marina', time: 'produto',
+      participantes: ['julia', 'isadora', 'rafael', 'tiago', 'beatriz'], comps: ['com', 'pra', 'equ', 'tec'],
+      prazo: '2026-06-30', anonimo: true, status: 'encerrada', respondeu: ['julia', 'isadora', 'rafael', 'beatriz'], respostas: {},
+      resultados: {
+        julia: { auto: [4, 3, 4, 4], outros: [3.2, 3.6, 4.4, 4.1], comentarios: [
+          { de: 'rafael', texto: 'Na sprint 38 explicou a integração de pagamentos para o time inteiro, com exemplos.' },
+          { de: 'tiago', texto: 'Às vezes só sabemos de um problema dela na véspera da entrega, como na sprint 36.' }
+        ] },
+        isadora: { auto: [4, 4, 5, 4], outros: [4.0, 3.8, 4.3, 3.2], comentarios: [
+          { de: 'beatriz', texto: 'Sempre ajuda quando alguém trava no código; me ajudou duas vezes em maio.' },
+          { de: 'julia', texto: 'Os modelos de dados do módulo de estoque voltaram duas vezes da revisão.' }
+        ] },
+        rafael: { auto: [3, 4, 4, 4], outros: [3.9, 4.1, 4.5, 4.0], comentarios: [
+          { de: 'isadora', texto: 'Antecipou os protótipos do checkout em abril e evitou retrabalho.' }
+        ] },
+        tiago: { auto: null, outros: [3.6, 3.4, 3.9, 4.2], comentarios: [
+          { de: 'julia', texto: 'Resolveu o erro de frete em poucas horas quando o cliente reclamou.' }
+        ] },
+        beatriz: { auto: [4, 5, 4, 5], outros: [4.2, 4.6, 3.9, 4.7], comentarios: [
+          { de: 'rafael', texto: 'Os relatórios dela chegam sempre no dia combinado.' }
+        ] }
+      } },
+    { id: 'r4', nome: 'Avaliação do 2º semestre de 2026', curto: '2º sem. 2026', gestor: 'marina', time: 'produto',
+      participantes: ['julia', 'isadora', 'rafael', 'tiago', 'beatriz'], comps: ['com', 'pra', 'equ', 'tec'],
+      prazo: '2026-11-28', anonimo: true, status: 'andamento', respondeu: ['isadora', 'rafael'], respostas: {}, resultados: {} }
+  ],
+
+  notificacoes: [
+    { id: 'n1', para: 'julia', texto: 'Marina Lopes deu um feedback positivo para você.', link: '#/feedback/f1', data: '2026-11-12', lida: false },
+    { id: 'n2', para: 'julia', texto: 'Rafael Souza deu um feedback positivo para você.', link: '#/feedback/f2', data: '2026-11-05', lida: false },
+    { id: 'n3', para: 'julia', texto: 'Nova rodada: Avaliação do 2º semestre de 2026. Prazo 28/11/2026.', link: '#/rodada/r4/responder', data: '2026-11-03', lida: false },
+    { id: 'n4', para: 'marina', texto: 'O check-in de 14/11 do plano da Isadora Melo ficou sem comentário.', link: '#/plano/p2', data: '2026-11-14', lida: false },
+    { id: 'n5', para: 'marina', texto: 'Lembrete: conversa com Isadora Melo em 19/11 às 15:00.', link: '#/time', data: '2026-11-17', lida: false },
+    { id: 'n6', para: 'isadora', texto: 'Marina Lopes agendou uma conversa de feedback em 19/11 às 15:00.', link: '#/desenvolvimento', data: '2026-11-12', lida: false }
+  ]
+};
+</script>
+<script>
+/* Sistema de feedback: protótipo navegável.
+   HTML, CSS e JavaScript puros, sem servidor. Rotas pelo endereço (#/...). */
+(function () {
+  'use strict';
+
+  var CHAVE = 'sistema-feedback-prototipo-v1';
+  var db = carregar();
+  var ui = {};          // estado temporário da tela atual (zera ao trocar de tela)
+  var rascunhos = {};   // respostas de rodada ainda não enviadas
+  var acoes = {};       // ações da tela atual (data-acao)
+  var ultimaRota = null;
+
+  // ---------------------------------------------------------------- dados
+  function copia(o) { return JSON.parse(JSON.stringify(o)); }
+  function carregar() {
+    try {
+      var s = sessionStorage.getItem(CHAVE);
+      if (s) return JSON.parse(s);
+    } catch (e) { /* sem armazenamento: usa os dados iniciais */ }
+    var d = copia(DADOS_INICIAIS);
+    d.sessao = null;
+    return d;
+  }
+  function salvar() {
+    try { sessionStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { /* ignora */ }
+  }
+  function novoId(prefixo) { return prefixo + Date.now().toString(36) + Math.floor(Math.random() * 1000); }
+
+  // ---------------------------------------------------------------- utilidades
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function eu() { return db.sessao; }
+  function user(id) { return db.usuarios.find(function (x) { return x.id === id; }); }
+  function nome(id) { var x = user(id); return x ? x.nome : '—'; }
+  function primeiro(id) { return nome(id).split(' ')[0]; }
+  function perfil() { var x = user(eu()); return x ? x.perfil : null; }
+  function iniciais(n) { var p = n.trim().split(/\s+/); return ((p[0] || '')[0] + ((p.length > 1 ? p[p.length - 1] : '')[0] || '')).toUpperCase(); }
+  function av(id, pequeno) {
+    var x = user(id);
+    if (!x) return '';
+    return '<span class="av' + (pequeno ? ' s' : '') + '" style="background:' + x.cor + '" aria-hidden="true">' + esc(iniciais(x.nome)) + '</span>';
+  }
+  function comp(id) { return db.competencias.find(function (c) { return c.id === id; }); }
+  function compNome(id) { var c = comp(id); return c ? c.nome : ''; }
+  function time(id) { return db.times.find(function (t) { return t.id === id; }); }
+  function gestorDe(pid) { var x = user(pid); var t = x && time(x.time); return t ? t.gestor : null; }
+  function souGestorDe(pid) { return pid !== eu() && gestorDe(pid) === eu() && perfil() === 'gestor'; }
+  function meuTime() {
+    if (perfil() !== 'gestor') return [];
+    var t = db.times.find(function (t) { return t.gestor === eu(); });
+    if (!t) return [];
+    return db.usuarios.filter(function (x) { return x.time === t.id && x.id !== eu() && x.ativo; });
+  }
+  function podeVerPessoa(pid) { return pid === eu() || souGestorDe(pid) || perfil() === 'rh'; }
+  function podeVerFeedback(f) { return f.de === eu() || f.para === eu() || souGestorDe(f.para) || perfil() === 'rh'; }
+  function compsDe(pid) {
+    var x = user(pid);
+    if (!x) return [];
+    return db.competencias.filter(function (c) { return c.cargos.indexOf(x.cargo) >= 0 || x.especificas.indexOf(c.id) >= 0; });
+  }
+
+  var MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
+  function data(iso) { var p = iso.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function iso(dt) { return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0'); }
+  function somaDias(isoTxt, n) { var dt = data(isoTxt); dt.setDate(dt.getDate() + n); return iso(dt); }
+  function dias(isoTxt) { return Math.round((data(isoTxt) - data(HOJE_ISO)) / 864e5); }
+  function rel(isoTxt) {
+    var n = dias(isoTxt);
+    if (n === 0) return 'hoje';
+    if (n === 1) return 'amanhã';
+    if (n === -1) return 'ontem';
+    return n > 0 ? 'em ' + n + ' dias' : 'há ' + (-n) + ' dias';
+  }
+  function dataBR(isoTxt) { var p = isoTxt.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
+  function dataCurta(isoTxt) { var d = data(isoTxt); return d.getDate() + ' ' + MESES[d.getMonth()]; }
+  function nota(v) { return v.toFixed(1).replace('.', ','); }
+  function mesesAtras(isoTxt) { var a = data(HOJE_ISO), b = data(isoTxt); return (a.getFullYear() - b.getFullYear()) * 12 + a.getMonth() - b.getMonth(); }
+
+  function notificar(para, texto, link) {
+    db.notificacoes.push({ id: novoId('n'), para: para, texto: texto, link: link, data: HOJE_ISO, lida: false });
+  }
+
+  // ---------------------------------------------------------------- ícones
+  var ICO = {
+    desenv: '<path d="M4 20h16M7 16v-4M12 16V8M17 16V4"/>',
+    planos: '<path d="M9 6h11M9 12h11M9 18h11M3.5 6l1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/>',
+    rodadas: '<rect x="4" y="3.5" width="16" height="17" rx="1.5"/><path d="M8 8.5h8M8 12.5h8M8 16.5h5"/>',
+    historico: '<path d="M3.5 12a8.5 8.5 0 1 0 2.5-6M3.5 4v4h4M12 7.5V12l3 2"/>',
+    time: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.3-5.5 6.5-5.5s5.7 1.9 6.5 5.5M17 6.5a2.5 2.5 0 0 1 0 5M17 14.5c2.3 0 3.9 1.4 4.5 4"/>',
+    usuarios: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>',
+    comp: '<path d="M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.4 6.8 19.1l1-5.8L3.5 9.2l5.9-.8z"/>',
+    mais: '<path d="M12 5v14M5 12h14"/>',
+    sair: '<path d="M14 4h5v16h-5M10 8l-4 4 4 4M6 12h10"/>',
+    sino: '<path d="M6 16v-5a6 6 0 0 1 12 0v5l1.5 2h-15zM10 21h4"/>',
+    voltar: '<path d="M15 5l-7 7 7 7"/>',
+    olho: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+    olhoX: '<path d="M10.6 5.1A10.4 10.4 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.2M6.6 6.6C3.6 8.5 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/>',
+    cadeado: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/>',
+    x: '<path d="M6 6l12 12M18 6L6 18"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    lixo: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>'
+  };
+  function ico(n, t) { t = t || 20; return '<svg width="' + t + '" height="' + t + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + ICO[n] + '</svg>'; }
+
+  // ---------------------------------------------------------------- menu por perfil (RF01)
+  function menu() {
+    var p = perfil();
+    if (p === 'colaborador') return [
+      { k: 'desenvolvimento', href: '#/desenvolvimento', rot: 'Meu desenvolvimento', curto: 'Início', i: 'desenv' },
+      { k: 'planos', href: '#/planos', rot: 'Planos de ação', curto: 'Planos', i: 'planos' },
+      { k: 'feedback', href: '#/feedback/novo', rot: 'Dar feedback', curto: 'Feedback', i: 'mais', dar: true },
+      { k: 'rodadas', href: '#/rodadas', rot: 'Rodadas de avaliação', curto: 'Rodadas', i: 'rodadas' },
+      { k: 'historico', href: '#/historico', rot: 'Meu histórico', curto: 'Histórico', i: 'historico' }
+    ];
+    if (p === 'gestor') return [
+      { k: 'time', href: '#/time', rot: 'Meu time', curto: 'Time', i: 'time' },
+      { k: 'desenvolvimento', href: '#/desenvolvimento', rot: 'Meu desenvolvimento', curto: 'Eu', i: 'desenv' },
+      { k: 'feedback', href: '#/feedback/novo', rot: 'Dar feedback', curto: 'Feedback', i: 'mais', dar: true },
+      { k: 'planos', href: '#/planos', rot: 'Planos de ação', curto: 'Planos', i: 'planos' },
+      { k: 'rodadas', href: '#/rodadas', rot: 'Rodadas de avaliação', curto: 'Rodadas', i: 'rodadas' },
+      { k: 'historico', href: '#/historico', rot: 'Histórico do time', curto: 'Histórico', i: 'historico', soDesktop: true }
+    ];
+    return [
+      { k: 'usuarios', href: '#/usuarios', rot: 'Usuários e times', curto: 'Usuários', i: 'usuarios' },
+      { k: 'competencias', href: '#/competencias', rot: 'Competências', curto: 'Competências', i: 'comp' },
+      { k: 'historico', href: '#/historico', rot: 'Histórico de feedbacks', curto: 'Histórico', i: 'historico' }
+    ];
+  }
+  function inicio() { var p = perfil(); return p === 'gestor' ? '#/time' : p === 'rh' ? '#/usuarios' : '#/desenvolvimento'; }
+
+  function shell(tela) {
+    var me = user(eu());
+    var itens = menu();
+    var at = function (k) { return k === tela.nav ? ' aria-current="page"' : ''; };
+    var lat = itens.filter(function (m) { return !m.dar; }).map(function (m) {
+      return '<a href="' + m.href + '"' + at(m.k) + '>' + ico(m.i) + esc(m.rot) + '</a>';
+    }).join('');
+    var dar = itens.find(function (m) { return m.dar; });
+    var barra = itens.filter(function (m) { return !m.soDesktop; }).map(function (m) {
+      return '<a href="' + m.href + '"' + at(m.k) + '>' + ico(m.i) + esc(m.curto) + '</a>';
+    }).join('');
+    var minhas = db.notificacoes.filter(function (n) { return n.para === eu(); }).slice().reverse();
+    var naoLidas = minhas.filter(function (n) { return !n.lida; }).length;
+    var lista = minhas.length ? minhas.map(function (n) {
+      return '<li><a href="' + esc(n.link) + '" class="' + (n.lida ? '' : 'nova') + '">' + esc(n.texto) + '<span class="sm mu" style="display:block;font-weight:400">' + dataBR(n.data) + '</span></a></li>';
+    }).join('') : '<li class="vazio sm">Nenhuma notificação.</li>';
+    var cargoTime = (perfil() === 'rh' ? 'RH' : perfil() === 'gestor' ? 'Gestor' : 'Colaborador') + ' · ' + esc(time(me.time).nome);
+
+    return '<div class="app">' +
+      '<aside class="lateral">' +
+        '<a class="marca" href="' + inicio() + '">Sistema de feedback</a>' +
+        '<nav class="nav" aria-label="Navegação principal">' + lat + '</nav>' +
+        '<div class="lateral-pe">' +
+          (dar ? '<a class="dar" href="' + dar.href + '"' + at('feedback') + '>' + ico('mais') + 'Dar feedback</a>' : '') +
+          '<button class="sair" type="button" data-acao="sair">' + ico('sair') + 'Sair</button>' +
+        '</div>' +
+      '</aside>' +
+      '<div class="principal">' +
+        '<header class="topo">' +
+          '<a class="marca-movel" href="' + inicio() + '">Sistema de feedback</a>' +
+          '<button class="ib" type="button" data-acao="notifs" aria-expanded="' + (ui.notifs ? 'true' : 'false') + '" aria-controls="notifs" aria-label="Notificações' + (naoLidas ? ', ' + naoLidas + ' não lidas' : '') + '">' + ico('sino') +
+            (naoLidas ? '<span class="contador" aria-hidden="true">' + naoLidas + '</span>' : '') + '</button>' +
+          '<div class="quem">' + av(eu()) + '<div class="quem-txt"><b>' + esc(me.nome) + '</b><div class="sm mu">' + cargoTime + '</div></div></div>' +
+          '<button class="ib movel-sair" type="button" data-acao="sair" aria-label="Sair">' + ico('sair') + '</button>' +
+          (ui.notifs ? '<div class="notifs" id="notifs"><h2>Notificações</h2><ul>' + lista + '</ul></div>' : '') +
+        '</header>' +
+        '<main class="conteudo" id="conteudo" tabindex="-1">' + tela.html + '</main>' +
+      '</div>' +
+      '<nav class="barra-movel" aria-label="Navegação">' + barra + '</nav>' +
+    '</div>';
+  }
+
+  // ---------------------------------------------------------------- peças comuns
+  function tagTipo(t) { return t === 'positivo' ? '<span class="tag pos">Positivo</span>' : '<span class="tag con">Construtivo</span>'; }
+  function itemFeedback(f, modo) {
+    var outro = modo === 'para' ? f.para : f.de;
+    return '<a class="fb" href="#/feedback/' + f.id + '">' + av(outro) +
+      '<div><div class="fb-meta"><span class="sm mu">' + (modo === 'para' ? 'para' : 'de') + ' <b style="color:var(--texto);font-size:15px">' + esc(nome(outro)) + '</b></span>' + tagTipo(f.tipo) +
+      (f.comp ? '<span class="tag">' + esc(compNome(f.comp)) + '</span>' : '') + '</div>' +
+      '<div class="fato ' + f.tipo + '"><p class="q">' + esc(f.fato) + '</p></div></div>' +
+      '<span class="sm mu fb-data">' + dataCurta(f.data) + '</span></a>';
+  }
+  function roteiro(etapa) {
+    var nomes = ['Fatos', 'Feedback', 'Plano de ação', 'Check-ins', 'Encerrar'];
+    return '<ol class="roteiro" aria-label="Roteiro do feedback">' + nomes.map(function (n, i) {
+      if (i < etapa) return '<li class="feito">' + n + '</li>';
+      if (i === etapa) return '<li aria-current="step">' + n + '</li>';
+      return '<li>' + n + '</li>';
+    }).join('') + '</ol>';
+  }
+  function statusPlano(p) {
+    if (p.status === 'melhorou') return '<span class="tag pos">Encerrado: melhorou</span>';
+    if (p.status === 'nao') return '<span class="tag erro">Encerrado: não melhorou</span>';
+    if (checkinAtrasado(p)) return '<span class="tag aviso">Check-in sem comentário</span>';
+    return '<span class="tag">Em andamento</span>';
+  }
+  function checkinAtrasado(p) {
+    return p.status === 'andamento' && p.checkins.some(function (c) { return dias(c.data) < 0 && !c.comentarios.length; });
+  }
+  function proximoCheckin(p) { return p.checkins.find(function (c) { return dias(c.data) >= 0; }); }
+  function voltar(rotulo) { return '<button class="voltar" type="button" data-acao="voltar">' + ico('voltar', 18) + esc(rotulo || 'Voltar') + '</button>'; }
+  function erroCampo(id, msg) { return '<span class="erro-campo" id="' + id + '" hidden>' + esc(msg) + '</span>'; }
+  function mostrarErro(campo, idErro, ok) {
+    var el = document.getElementById(idErro);
+    if (el) el.hidden = ok;
+    if (campo) {
+      if (ok) campo.removeAttribute('aria-invalid'); else campo.setAttribute('aria-invalid', 'true');
+      var desc = (campo.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
+      if (!ok && desc.indexOf(idErro) < 0) campo.setAttribute('aria-describedby', desc.concat(idErro).join(' '));
+    }
+    return ok;
+  }
+  function semAcesso() {
+    return { titulo: 'Sem acesso', nav: '', html: '<div class="cab"><div><h1>Sem acesso</h1><p class="sub">Você não tem permissão para ver esta página.</p></div></div><a class="btn p" href="' + inicio() + '">Ir para o início</a>' };
+  }
+  function naoEncontrado() {
+    return { titulo: 'Não encontrado', nav: '', html: '<div class="cab"><div><h1>Página não encontrada</h1></div></div><a class="btn p" href="' + inicio() + '">Ir para o início</a>' };
+  }
+
+  // ================================================================ TELAS
+
+  // ---- UC01 Fazer login
+  function telaLogin() {
+    var sugestoes = ['julia', 'marina', 'paulo'];
+    var sel = ui.loginSel || 'julia';
+    var html = '<div class="login"><div class="login-caixa">' +
+      '<p class="login-marca">Sistema de feedback</p>' +
+      '<form class="login-cartao form" data-acao="entrar" novalidate>' +
+        '<div><h1 style="font-size:30px">Entrar</h1><p class="mu" style="margin-top:8px">Use o e-mail da empresa.</p></div>' +
+        '<div class="campo"><label for="email">E-mail</label><input id="email" name="email" type="email" autocomplete="username" value="' + esc(user(sel).email) + '"></div>' +
+        '<div class="campo"><label for="senha">Senha</label><div class="senha"><input id="senha" name="senha" type="password" autocomplete="current-password" value="12345678">' +
+          '<button class="ib" type="button" data-acao="verSenha" aria-label="Mostrar senha">' + ico('olho') + '</button></div></div>' +
+        '<p class="erro-campo" id="erro-login" role="alert" hidden></p>' +
+        '<button class="btn p grande" type="submit">Entrar</button>' +
+      '</form>' +
+      '<fieldset class="perfis"><legend>Protótipo: entrar como</legend>' + sugestoes.map(function (id) {
+        var x = user(id);
+        var rot = x.perfil === 'rh' ? 'RH' : x.perfil === 'gestor' ? 'Gestor' : 'Colaborador';
+        return '<button type="button" class="perfil" data-acao="escolherPerfil" data-id="' + id + '" aria-pressed="' + (id === sel) + '">' + av(id) +
+          '<span><b>' + esc(x.nome) + '</b> · ' + rot + '<span class="sm">' + esc(x.email) + '</span></span></button>';
+      }).join('') + '</fieldset>' +
+      '<p class="sm mu" style="text-align:center">Protótipo conceitual, sem back-end: tudo é simulado no navegador com dados fictícios. Não é a versão final do sistema.</p>' +
+    '</div></div>';
+    return {
+      titulo: 'Entrar', semShell: true, html: html,
+      acoes: {
+        escolherPerfil: function (el) { ui.loginSel = el.dataset.id; render(); },
+        verSenha: function (el) {
+          var i = document.getElementById('senha');
+          var ver = i.type === 'password';
+          i.type = ver ? 'text' : 'password';
+          el.setAttribute('aria-label', ver ? 'Ocultar senha' : 'Mostrar senha');
+          el.innerHTML = ico(ver ? 'olhoX' : 'olho');
+        },
+        entrar: function (form) {
+          var email = form.email.value.trim().toLowerCase();
+          var senha = form.senha.value;
+          var x = db.usuarios.find(function (u) { return u.email.toLowerCase() === email; });
+          var erro = document.getElementById('erro-login');
+          var msg = '';
+          if (!email || !senha) msg = 'Preencha o e-mail e a senha.';
+          else if (!x) msg = 'E-mail ou senha incorretos.';
+          else if (!x.ativo) msg = 'Este usuário está desativado. Procure o RH.';
+          if (msg) { erro.textContent = msg; erro.hidden = false; return; }
+          db.sessao = x.id;
+          salvar();
+          location.hash = inicio();
+        }
+      }
+    };
+  }
+
+  // ---- UC05 Consultar "Meu desenvolvimento"
+  function telaDesenvolvimento() {
+    var me = eu();
+    var recebidos = db.feedbacks.filter(function (f) { return f.para === me; }).sort(porDataDesc);
+    var dados = db.feedbacks.filter(function (f) { return f.de === me; }).sort(porDataDesc);
+    var planos = db.planos.filter(function (p) { return p.pessoa === me; });
+    var ativos = planos.filter(function (p) { return p.status === 'andamento'; });
+    var pendente = db.rodadas.find(function (r) { return r.status === 'andamento' && r.participantes.indexOf(me) >= 0 && r.respondeu.indexOf(me) < 0; });
+    var ultima = db.rodadas.filter(function (r) { return r.status === 'encerrada' && r.resultados[me]; }).sort(function (a, b) { return a.prazo < b.prazo ? 1 : -1; })[0];
+
+    var datas = [];
+    ativos.forEach(function (p) {
+      p.checkins.forEach(function (c) { if (dias(c.data) >= 0) datas.push({ d: c.data, t: 'Check-in: ' + p.objetivo, l: '#/plano/' + p.id }); });
+      datas.push({ d: p.fim, t: 'Data final do plano: ' + p.objetivo, l: '#/plano/' + p.id });
+    });
+    db.rodadas.forEach(function (r) {
+      if (r.status === 'andamento' && r.participantes.indexOf(me) >= 0 && r.respondeu.indexOf(me) < 0) datas.push({ d: r.prazo, t: 'Prazo da ' + r.nome.charAt(0).toLowerCase() + r.nome.slice(1), l: '#/rodada/' + r.id + '/responder' });
+    });
+    db.conversas.forEach(function (c) {
+      if (dias(c.data) >= 0 && (c.pessoa === me || c.gestor === me)) datas.push({ d: c.data, t: 'Conversa de feedback com ' + nome(c.pessoa === me ? c.gestor : c.pessoa) + ' às ' + c.hora, l: c.gestor === me ? '#/time' : '#/desenvolvimento' });
+    });
+    datas.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
+
+    var html = '<div class="cab"><div><h1>Olá, ' + esc(primeiro(me)) + '</h1><p class="sub">Seus feedbacks, planos e resultados, num lugar só.</p></div>' +
+      '<div class="botoes"><a class="btn" href="#/historico/' + me + '">Histórico completo</a><a class="btn p" href="#/feedback/novo">Dar feedback</a></div></div>' +
+      (pendente ? '<a class="aviso-faixa" href="#/rodada/' + pendente.id + '/responder">' + ico('rodadas') + '<span><b>Faltam suas respostas na ' + esc(pendente.nome.charAt(0).toLowerCase() + pendente.nome.slice(1)) + '.</b> O prazo é ' + dataBR(pendente.prazo) + ', ' + rel(pendente.prazo) + '. <u>Responder agora</u></span></a>' : '') +
+      '<div class="colunas"><div class="col-larga">' +
+        '<section class="painel"><div class="cab-painel"><h2>Feedbacks recebidos</h2><span class="sm mu">' + recebidos.length + ' no total</span></div>' +
+          (recebidos.length ? '<div>' + recebidos.map(function (f) { return itemFeedback(f, 'de'); }).join('') + '</div>' : '<p class="vazio">Você ainda não recebeu feedbacks.</p>') +
+        '</section>' +
+        '<section class="painel"><div class="cab-painel"><h2>Planos de ação</h2><a class="sm" href="#/planos" style="font-weight:600">Ver todos</a></div>' +
+          (planos.length ? '<div class="pilha">' + planos.map(function (p) {
+            var feitas = p.acoes.filter(function (a) { return a.feita; }).length;
+            return '<a href="#/plano/' + p.id + '" style="display:flex;flex-direction:column;gap:6px;text-decoration:none">' +
+              '<div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start"><h3>' + esc(p.objetivo) + '</h3>' + statusPlano(p) + '</div>' +
+              '<p class="mu">' + feitas + ' de ' + p.acoes.length + ' ações feitas · data final ' + dataBR(p.fim) + '</p>' +
+              '<div style="margin-top:6px">' + roteiro(p.status === 'andamento' ? 3 : 5) + '</div></a>';
+          }).join('') + '</div>' : '<p class="vazio">Nenhum plano de ação.</p>') +
+        '</section>' +
+      '</div><div class="col-estreita">' +
+        '<section class="painel"><h2 style="margin-bottom:14px">Próximas datas</h2>' +
+          (datas.length ? '<ul class="datas">' + datas.slice(0, 5).map(function (x) {
+            return '<li><span class="quando"><b>' + dataCurta(x.d) + '</b><br><span class="sm mu">' + rel(x.d) + '</span></span><a href="' + x.l + '" style="text-decoration:none">' + esc(x.t) + '</a></li>';
+          }).join('') + '</ul>' : '<p class="vazio">Nada agendado.</p>') +
+        '</section>' +
+        '<section class="painel"><div class="cab-painel" style="margin-bottom:8px"><h2>Última rodada</h2>' + (ultima ? '<span class="sm mu">' + esc(ultima.curto) + '</span>' : '') + '</div>' +
+          (ultima ? '<p class="sm mu" style="margin-bottom:12px">Sua autoavaliação ao lado da média dos colegas, de 1 a 5.</p><ul class="pilha" style="gap:8px">' +
+            ultima.comps.map(function (c, j) {
+              var r = ultima.resultados[me];
+              return '<li style="display:flex;justify-content:space-between;gap:8px"><span>' + esc(compNome(c)) + '</span><span class="sm" style="white-space:nowrap">' + (r.auto ? '<b>' + r.auto[j] + '</b> você · ' : '') + '<b>' + nota(r.outros[j]) + '</b> outros</span></li>';
+            }).join('') + '</ul><a class="btn" href="#/historico/' + me + '" style="width:100%;margin-top:16px">Ver evolução</a>'
+            : '<p class="vazio">Nenhuma rodada encerrada ainda.</p>') +
+        '</section>' +
+        '<section class="painel"><h2 style="margin-bottom:8px">Feedbacks que dei</h2>' +
+          (dados.length ? dados.map(function (f) { return itemFeedback(f, 'para'); }).join('') : '<p class="vazio">Você ainda não deu feedbacks.</p>') +
+        '</section>' +
+      '</div></div>';
+    return { titulo: 'Meu desenvolvimento', nav: 'desenvolvimento', html: html };
+  }
+  function porDataDesc(a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; }
+
+  // ---- UC04 Dar feedback
+  var DICAS = {
+    positivo: { ph: 'Conte o que a pessoa fez, o resultado e o impacto para você, o time e a organização.', passos: ['O que a pessoa fez', 'O resultado', 'O impacto para o gestor, o time e a organização'] },
+    construtivo: { ph: 'Comece por um ponto positivo, retome o fato, explique o impacto e pergunte: o que pode ser feito para não acontecer de novo?', passos: ['Um ponto positivo', 'O fato', 'O impacto', 'O que pode ser feito para não acontecer de novo?'] }
+  };
+  function telaDarFeedback(params, q) {
+    var me = eu();
+    var pessoas = db.usuarios.filter(function (x) { return x.ativo && x.id !== me; }).sort(function (a, b) { return a.nome.localeCompare(b.nome); });
+    var para = ui.enviado ? '' : (q.para && user(q.para) && user(q.para).ativo && q.para !== me ? q.para : '');
+    var enviado = ui.enviado && db.feedbacks.find(function (f) { return f.id === ui.enviado; });
+
+    var banner = '';
+    if (enviado) {
+      var gestorDoReceptor = souGestorDe(enviado.para);
+      banner = '<section class="sucesso" id="enviado" tabindex="-1"><div><h2>Feedback enviado para ' + esc(nome(enviado.para)) + '</h2>' +
+        '<p>' + esc(primeiro(enviado.para)) + ' recebeu uma notificação e já vê o feedback no painel.' + (enviado.tipo === 'construtivo' && gestorDoReceptor ? ' Que tal combinar um plano de ação agora?' : '') + '</p></div>' +
+        '<div class="botoes">' +
+          (enviado.tipo === 'construtivo' && gestorDoReceptor ? '<a class="btn claro" href="#/plano/novo?feedback=' + enviado.id + '">Criar plano de ação</a>' : '') +
+          (gestorDoReceptor ? '<a class="btn vazado" href="#/conversa?pessoa=' + enviado.para + '">Agendar conversa</a>' : '') +
+          '<a class="btn vazado" href="#/feedback/' + enviado.id + '">Ver o feedback</a>' +
+          '<button class="btn vazado" type="button" data-acao="outro">Dar outro feedback</button>' +
+        '</div></section>';
+    }
+
+    var html = voltar() +
+      '<div class="cab" style="margin-top:4px"><div><h1>Dar feedback</h1><p class="sub">Tudo numa tela. Data e emissor entram sozinhos.</p></div></div>' +
+      banner +
+      (enviado ? '' :
+      '<div class="colunas"><form class="painel form col-larga" data-acao="enviar" novalidate>' +
+        '<div class="campo"><label for="para">Para quem <span class="obrig" aria-hidden="true">*</span></label>' +
+          '<select id="para" name="para" data-mudar="trocarPara" required><option value="">Escolha uma pessoa</option>' +
+          pessoas.map(function (x) { return '<option value="' + x.id + '"' + (x.id === para ? ' selected' : '') + '>' + esc(x.nome) + ' · ' + esc(x.cargo) + '</option>'; }).join('') +
+          '</select>' + erroCampo('e-para', 'Escolha quem vai receber o feedback.') + '</div>' +
+        '<fieldset id="tipo"><legend>Tipo <span class="obrig" aria-hidden="true">*</span></legend><div class="escolhas">' +
+          '<label class="escolha"><input type="radio" name="tipo" value="positivo" data-mudar="trocarTipo"><span><b>Positivo</b><small>Reforçar algo que deu certo</small></span></label>' +
+          '<label class="escolha con"><input type="radio" name="tipo" value="construtivo" data-mudar="trocarTipo"><span><b>Construtivo</b><small>Ajustar algo que pode melhorar</small></span></label>' +
+        '</div>' + erroCampo('e-tipo', 'Escolha se o feedback é positivo ou construtivo.') + '</fieldset>' +
+        '<div class="campo"><label for="fato">Fato <span class="obrig" aria-hidden="true">*</span></label>' +
+          '<span class="ajuda" id="h-fato">O que aconteceu, quando e onde. Fale do comportamento ou do resultado, não da personalidade.</span>' +
+          '<textarea id="fato" name="fato" rows="3" aria-describedby="h-fato" data-digitar="previa" placeholder="Ex.: Na reunião de 12/11 com o cliente, apresentou o protótipo sem os ajustes combinados na véspera."></textarea>' +
+          erroCampo('e-fato', 'Descreva o fato: o que aconteceu e quando.') + '</div>' +
+        '<div class="campo"><label for="texto">Feedback</label><span class="ajuda" id="h-texto">A dica do roteiro aparece no campo. Seguir a dica não é obrigatório.</span>' +
+          '<textarea id="texto" name="texto" rows="6" aria-describedby="h-texto" data-digitar="previa" placeholder="Escolha o tipo para ver a dica do roteiro."></textarea></div>' +
+        '<div class="campo"><label for="comp">Competência <span class="mu" style="font-weight:400">(opcional)</span></label><select id="comp" name="comp"></select>' +
+          '<span class="ajuda">As competências do cargo da pessoa e as específicas dela.</span></div>' +
+        '<div id="confirma-cancelar" class="confirma" hidden><span>Descartar o que você escreveu?</span><span class="botoes"><button class="btn pequeno" type="button" data-acao="continuar">Continuar editando</button><button class="btn p pequeno" type="button" data-acao="descartar">Descartar</button></span></div>' +
+        '<div class="rodape-form"><span class="sm mu cadeado">' + ico('cadeado', 16) + 'Depois de enviado, não pode ser editado nem excluído. Ajustes viram comentários.</span>' +
+          '<span class="botoes"><button class="btn" type="button" data-acao="cancelar">Cancelar</button><button class="btn p grande" type="submit">Enviar feedback</button></span></div>' +
+      '</form>' +
+      '<aside class="col-estreita">' +
+        '<section class="painel"><h3 style="margin-bottom:12px" id="rot-titulo">Roteiro</h3><ol id="rot-passos" style="list-style:decimal;padding-left:20px;display:flex;flex-direction:column;gap:8px"></ol></section>' +
+        '<section class="painel" aria-live="polite"><h3 style="margin-bottom:14px">Como vai chegar</h3>' +
+          '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b id="pv-para">Sem receptor</b><span id="pv-tipo"></span></div>' +
+          '<div class="fato" id="pv-fato" style="margin-bottom:12px"><div><div class="sm mu" style="font-weight:600">Fato</div><p class="q" id="pv-fato-txt">O fato aparece aqui.</p></div></div>' +
+          '<p class="w" id="pv-texto"></p>' +
+          '<p class="sm mu" style="margin-top:12px">De ' + esc(nome(me)) + ' · ' + dataBR(HOJE_ISO) + '</p>' +
+        '</section>' +
+      '</aside></div>');
+
+    function form() { return document.querySelector('form[data-acao="enviar"]'); }
+    function tipoAtual() { var r = document.querySelector('input[name="tipo"]:checked'); return r ? r.value : ''; }
+    function atualizar() {
+      var f = form();
+      if (!f) return;
+      var t = tipoAtual();
+      var pid = f.para.value;
+      // competências do receptor (RF04, RF05)
+      var sel = f.comp.value;
+      var opts = '<option value="">Nenhuma</option>' + (pid ? compsDe(pid) : db.competencias).map(function (c) { return '<option value="' + c.id + '"' + (c.id === sel ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join('');
+      f.comp.innerHTML = opts;
+      // dica do roteiro (RF07)
+      f.texto.placeholder = t ? DICAS[t].ph : 'Escolha o tipo para ver a dica do roteiro.';
+      document.getElementById('rot-titulo').textContent = t ? 'Roteiro do ' + t : 'Roteiro';
+      document.getElementById('rot-passos').innerHTML = t ? DICAS[t].passos.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') : '<li style="list-style:none;margin-left:-20px" class="mu">Escolha o tipo para ver o roteiro.</li>';
+      // prévia
+      document.getElementById('pv-para').textContent = pid ? 'Para ' + nome(pid) : 'Sem receptor';
+      document.getElementById('pv-tipo').innerHTML = t ? tagTipo(t) : '';
+      document.getElementById('pv-fato').className = 'fato ' + (t || 'positivo');
+      document.getElementById('pv-fato-txt').textContent = f.fato.value.trim() || 'O fato aparece aqui.';
+      document.getElementById('pv-texto').textContent = f.texto.value;
+    }
+    function preenchido() { var f = form(); return f && (f.para.value || tipoAtual() || f.fato.value.trim() || f.texto.value.trim()); }
+
+    return {
+      titulo: 'Dar feedback', nav: 'feedback', html: html,
+      depois: function () {
+        atualizar();
+        if (enviado) { var b = document.getElementById('enviado'); if (b) b.focus(); }
+      },
+      acoes: {
+        trocarPara: atualizar, trocarTipo: function () { mostrarErro(null, 'e-tipo', true); atualizar(); }, previa: atualizar,
+        cancelar: function () { if (preenchido()) { document.getElementById('confirma-cancelar').hidden = false; } else { irVoltar(); } },
+        continuar: function () { document.getElementById('confirma-cancelar').hidden = true; },
+        descartar: function () { irVoltar(); },
+        outro: function () { ui.enviado = null; location.hash = '#/feedback/novo'; render(); },
+        enviar: function (f) {
+          var t = tipoAtual();
+          var ok1 = mostrarErro(f.para, 'e-para', !!f.para.value);
+          var ok2 = mostrarErro(null, 'e-tipo', !!t);
+          var ok3 = mostrarErro(f.fato, 'e-fato', !!f.fato.value.trim());
+          if (!(ok1 && ok2 && ok3)) {
+            (!ok1 ? f.para : !ok2 ? f.querySelector('input[name="tipo"]') : f.fato).focus();
+            return;
+          }
+          var fb = { id: novoId('f'), de: me, para: f.para.value, tipo: t, comp: f.comp.value || null, data: HOJE_ISO, fato: f.fato.value.trim(), texto: f.texto.value.trim(), comentarios: [] };
+          db.feedbacks.push(fb);
+          notificar(fb.para, nome(me) + ' deu um feedback ' + t + ' para você.', '#/feedback/' + fb.id);
+          salvar();
+          ui.enviado = fb.id;
+          if (location.hash !== '#/feedback/novo') { history.replaceState(null, '', '#/feedback/novo'); ultimaRota = '#/feedback/novo'; }
+          render(true);
+          window.scrollTo(0, 0);
+        }
+      }
+    };
+  }
+
+  // ---- Feedback recebido / dado (RF08: só comentários)
+  function telaFeedback(params) {
+    var f = db.feedbacks.find(function (x) { return x.id === params[0]; });
+    if (!f) return naoEncontrado();
+    if (!podeVerFeedback(f)) return semAcesso();
+    var pode = f.de === eu() || f.para === eu();
+    var plano = db.planos.find(function (p) { return p.feedback === f.id; });
+    var g = gestorDe(f.para);
+    var quem = 'Quem recebeu (' + nome(f.para) + '), quem deu (' + nome(f.de) + ')' + (g && g !== f.de && g !== f.para ? ', a gestão do time (' + nome(g) + ')' : '') + ' e o RH. Só quem deu e quem recebeu podem comentar.';
+    var titulo = f.para === eu() ? 'Feedback de ' + primeiro(f.de) : 'Feedback para ' + primeiro(f.para);
+    var html = voltar() +
+      '<div class="cab" style="margin-top:4px"><div><h1>' + esc(titulo) + '</h1></div></div>' +
+      '<div class="colunas"><div class="col-larga">' +
+        '<article class="painel pilha">' +
+          '<div class="tags" style="align-items:center">' + tagTipo(f.tipo) + (f.comp ? '<span class="tag">' + esc(compNome(f.comp)) + '</span>' : '') + '<span class="sm mu">' + dataBR(f.data) + '</span></div>' +
+          '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">' + av(f.de) + '<span><b>' + esc(nome(f.de)) + '</b> <span class="mu">para</span> <b>' + esc(nome(f.para)) + '</b></span></div>' +
+          '<div class="fato ' + f.tipo + '"><div><div class="sm mu" style="font-weight:600">Fato</div><p class="q">' + esc(f.fato) + '</p></div></div>' +
+          (f.texto ? '<p class="w">' + esc(f.texto) + '</p>' : '') +
+          '<p class="sm mu cadeado">' + ico('cadeado', 16) + 'Este feedback não pode ser editado nem excluído.</p>' +
+        '</article>' +
+        '<section class="painel"><div class="cab-painel"><h2>Comentários</h2><span class="sm mu">' + f.comentarios.length + '</span></div>' +
+          (f.comentarios.length ? '<ul class="pilha" style="gap:14px;margin-bottom:16px">' + f.comentarios.map(function (c) {
+            return '<li class="coment">' + av(c.autor, true) + '<div><div class="sm mu"><b style="color:var(--texto)">' + esc(nome(c.autor)) + '</b> · ' + dataBR(c.data) + '</div><p class="w">' + esc(c.texto) + '</p></div></li>';
+          }).join('') + '</ul>' : '<p class="vazio" style="margin-bottom:12px">Nenhum comentário.</p>') +
+          (pode ? '<form class="form" data-acao="comentar" novalidate style="gap:10px"><div class="campo"><label for="coment">Comentar</label><textarea id="coment" name="coment" rows="3" placeholder="Escreva um comentário"></textarea>' + erroCampo('e-coment', 'Escreva o comentário.') + '</div><div><button class="btn p" type="submit">Comentar</button></div></form>' : '') +
+        '</section>' +
+      '</div><aside class="col-estreita">' +
+        (plano ? '<section class="painel"><div class="cab-painel" style="margin-bottom:10px"><h3>Plano de ação</h3>' + statusPlano(plano) + '</div><a href="#/plano/' + plano.id + '" style="font-weight:600">' + esc(plano.objetivo) + '</a><div style="margin-top:14px">' + roteiro(plano.status === 'andamento' ? 3 : 5) + '</div></section>'
+          : (f.tipo === 'construtivo' && souGestorDe(f.para) ? '<section class="painel"><h3 style="margin-bottom:8px">Plano de ação</h3><p class="mu" style="margin-bottom:12px">Nenhum plano ligado a este feedback.</p><a class="btn p" href="#/plano/novo?feedback=' + f.id + '">Criar plano de ação</a></section>' : '')) +
+        '<section class="painel"><h3 style="margin-bottom:8px">Quem vê este feedback</h3><p class="mu">' + esc(quem) + '</p></section>' +
+      '</aside></div>';
+    return {
+      titulo: titulo, nav: f.para === eu() || f.de === eu() ? 'desenvolvimento' : (perfil() === 'gestor' ? 'time' : 'historico'), html: html,
+      acoes: {
+        comentar: function (form) {
+          var t = form.coment.value.trim();
+          if (!mostrarErro(form.coment, 'e-coment', !!t)) { form.coment.focus(); return; }
+          f.comentarios.push({ autor: eu(), data: HOJE_ISO, texto: t });
+          var outro = f.de === eu() ? f.para : f.de;
+          notificar(outro, nome(eu()) + ' comentou um feedback.', '#/feedback/' + f.id);
+          salvar(); render(true);
+        }
+      }
+    };
+  }
+
+  // ---- UC07 Planos de ação (lista)
+  function telaPlanos() {
+    var me = eu();
+    var meus = db.planos.filter(function (p) { return p.pessoa === me; });
+    var doTime = db.planos.filter(function (p) { return p.gestor === me && p.pessoa !== me; });
+    function cartao(p, mostrarPessoa) {
+      var feitas = p.acoes.filter(function (a) { return a.feita; }).length;
+      var prox = proximoCheckin(p);
+      return '<a class="painel" href="#/plano/' + p.id + '" style="display:flex;flex-direction:column;gap:10px;text-decoration:none">' +
+        (mostrarPessoa ? '<span style="display:flex;gap:8px;align-items:center">' + av(p.pessoa, true) + '<b>' + esc(nome(p.pessoa)) + '</b></span>' : '') +
+        '<h3>' + esc(p.objetivo) + '</h3>' +
+        '<div class="tags" style="align-items:center">' + statusPlano(p) + '<span class="sm mu">' + feitas + ' de ' + p.acoes.length + ' ações · ' +
+        (p.status === 'andamento' ? (prox ? 'próximo check-in ' + dataCurta(prox.data) + ' · ' : '') + 'data final ' + dataBR(p.fim) : 'encerrado') + '</span></div></a>';
+    }
+    var html = '<div class="cab"><div><h1>Planos de ação</h1><p class="sub">Objetivo, ações, check-ins e encerramento.</p></div>' +
+      (perfil() === 'gestor' ? '<a class="btn p" href="#/plano/novo">Novo plano</a>' : '') + '</div>' +
+      (perfil() === 'gestor' ? '<h2 style="margin-bottom:12px">Planos do time</h2>' + (doTime.length ? '<div class="grade-2" style="margin-bottom:28px">' + doTime.map(function (p) { return cartao(p, true); }).join('') + '</div>' : '<p class="vazio" style="margin-bottom:28px">Nenhum plano no time.</p>') +
+        '<h2 style="margin-bottom:12px">Meus planos</h2>' : '') +
+      (meus.length ? '<div class="grade-2">' + meus.map(function (p) { return cartao(p, false); }).join('') + '</div>' : '<p class="vazio">Você não tem planos de ação.</p>');
+    return { titulo: 'Planos de ação', nav: 'planos', html: html };
+  }
+
+  // ---- UC07 Criar plano de ação
+  function telaNovoPlano(params, q) {
+    var time = meuTime();
+    var fb = q.feedback && db.feedbacks.find(function (f) { return f.id === q.feedback; });
+    var rod = q.rodada && db.rodadas.find(function (r) { return r.id === q.rodada; });
+    var pessoa = fb ? fb.para : (q.pessoa || '');
+    var acaoLinha = function (v) {
+      return '<div class="item-dinamico"><input type="text" name="acao" aria-label="Ação" value="' + esc(v || '') + '" placeholder="Ex.: incluir os testes no checklist de deploy">' +
+        '<button class="ib" type="button" data-acao="remover" aria-label="Remover ação">' + ico('lixo') + '</button></div>';
+    };
+    var ckLinha = function (v) {
+      return '<div class="item-dinamico"><input type="date" name="checkin" aria-label="Data de check-in" value="' + esc(v || '') + '" min="' + HOJE_ISO + '">' +
+        '<button class="ib" type="button" data-acao="remover" aria-label="Remover data de check-in">' + ico('lixo') + '</button></div>';
+    };
+    var origem = '';
+    if (fb) origem = '<section class="painel"><div class="cab-painel" style="margin-bottom:12px"><h3>Origem: feedback</h3>' + tagTipo(fb.tipo) + '</div><div class="fato ' + fb.tipo + '" style="margin-bottom:12px"><p class="q">' + esc(fb.fato) + '</p></div><p class="sm mu">' + dataBR(fb.data) + ' · de ' + esc(nome(fb.de)) + ' para ' + esc(nome(fb.para)) + '</p></section>';
+    else if (rod) origem = '<section class="painel"><h3 style="margin-bottom:8px">Origem: rodada</h3><p><a href="#/rodada/' + rod.id + '">' + esc(rod.nome) + '</a></p></section>';
+
+    var html = voltar() +
+      '<div class="cab" style="margin-top:4px"><div><h1>Novo plano de ação</h1><p class="sub">Combine com a pessoa. Ela também poderá editar as ações.</p></div></div>' +
+      '<div class="colunas"><form class="painel form col-larga" data-acao="criar" novalidate>' +
+        '<div class="campo"><label for="pessoa">Pessoa <span class="obrig" aria-hidden="true">*</span></label><select id="pessoa" name="pessoa"' + (fb ? ' disabled' : '') + '><option value="">Escolha uma pessoa</option>' +
+          time.map(function (x) { return '<option value="' + x.id + '"' + (x.id === pessoa ? ' selected' : '') + '>' + esc(x.nome) + '</option>'; }).join('') + '</select>' +
+          erroCampo('e-pessoa', 'Escolha a pessoa do plano.') + '</div>' +
+        '<div class="campo"><label for="objetivo">Objetivo <span class="obrig" aria-hidden="true">*</span></label><span class="ajuda" id="h-obj">Pode incluir o indicador, por exemplo: “nota do cliente acima de 4”.</span>' +
+          '<input id="objetivo" name="objetivo" type="text" aria-describedby="h-obj">' + erroCampo('e-obj', 'Escreva o objetivo do plano.') + '</div>' +
+        '<fieldset><legend>Ações <span class="obrig" aria-hidden="true">*</span></legend><div class="lista-dinamica" id="acoes">' + acaoLinha('') + '</div>' +
+          '<div style="margin-top:8px"><button class="btn pequeno" type="button" data-acao="addAcao">Adicionar ação</button></div>' + erroCampo('e-acoes', 'Inclua pelo menos uma ação.') + '</fieldset>' +
+        '<div class="linha-campos">' +
+          '<div class="campo"><label for="fim">Data final <span class="obrig" aria-hidden="true">*</span></label><input id="fim" name="fim" type="date" min="' + somaDias(HOJE_ISO, 1) + '" value="' + somaDias(HOJE_ISO, 28) + '">' + erroCampo('e-fim', 'A data final precisa ser depois de hoje.') + '</div>' +
+          '<fieldset><legend>Datas de check-in</legend><div class="lista-dinamica" id="checkins">' + ckLinha(somaDias(HOJE_ISO, 14)) + '</div>' +
+            '<div style="margin-top:8px"><button class="btn pequeno" type="button" data-acao="addCk">Adicionar data</button></div>' + erroCampo('e-ck', 'As datas de check-in precisam ficar entre hoje e a data final.') + '</fieldset>' +
+        '</div>' +
+        '<div class="botoes"><button class="btn p grande" type="submit">Criar plano</button></div>' +
+      '</form><aside class="col-estreita">' + origem +
+        '<section class="painel"><h3 style="margin-bottom:12px">O que acontece depois</h3><ul class="pilha" style="gap:8px;list-style:disc;padding-left:20px">' +
+          '<li>A pessoa é notificada e pode editar as ações.</li><li>Os dois recebem lembrete em cada check-in.</li><li>Na data final você encerra: melhorou ou não melhorou.</li></ul></section>' +
+      '</aside></div>';
+    return {
+      titulo: 'Novo plano de ação', nav: 'planos', html: html,
+      acoes: {
+        addAcao: function () { var c = document.getElementById('acoes'); c.insertAdjacentHTML('beforeend', acaoLinha('')); c.lastElementChild.querySelector('input').focus(); },
+        addCk: function () { var c = document.getElementById('checkins'); c.insertAdjacentHTML('beforeend', ckLinha('')); c.lastElementChild.querySelector('input').focus(); },
+        remover: function (el) { el.closest('.item-dinamico').remove(); },
+        criar: function (f) {
+          var pid = fb ? fb.para : f.pessoa.value;
+          var obj = f.objetivo.value.trim();
+          var lista = Array.prototype.map.call(f.querySelectorAll('input[name="acao"]'), function (i) { return i.value.trim(); }).filter(Boolean);
+          var fim = f.fim.value;
+          var cks = Array.prototype.map.call(f.querySelectorAll('input[name="checkin"]'), function (i) { return i.value; }).filter(Boolean).sort();
+          var ok1 = mostrarErro(f.pessoa, 'e-pessoa', !!pid);
+          var ok2 = mostrarErro(f.objetivo, 'e-obj', !!obj);
+          var ok3 = mostrarErro(null, 'e-acoes', lista.length > 0);
+          var ok4 = mostrarErro(f.fim, 'e-fim', !!fim && fim > HOJE_ISO);
+          var ok5 = mostrarErro(null, 'e-ck', cks.every(function (d) { return d >= HOJE_ISO && (!fim || d <= fim); }));
+          if (!(ok1 && ok2 && ok3 && ok4 && ok5)) {
+            var primeiroErro = f.querySelector('.erro-campo:not([hidden])');
+            if (primeiroErro) primeiroErro.scrollIntoView({ block: 'center' });
+            return;
+          }
+          var p = { id: novoId('p'), pessoa: pid, gestor: eu(), feedback: fb ? fb.id : null, rodada: rod ? rod.id : null, objetivo: obj,
+            acoes: lista.map(function (t) { return { texto: t, feita: false, por: eu() }; }),
+            checkins: cks.filter(function (d, i) { return cks.indexOf(d) === i; }).map(function (d) { return { data: d, comentarios: [] }; }),
+            fim: fim, status: 'andamento' };
+          db.planos.push(p);
+          notificar(pid, nome(eu()) + ' criou um plano de ação com você: ' + obj + '.', '#/plano/' + p.id);
+          salvar();
+          location.hash = '#/plano/' + p.id;
+        }
+      }
+    };
+  }
+
+  // ---- UC07 Gerenciar plano de ação
+  function telaPlano(params) {
+    var p = db.planos.find(function (x) { return x.id === params[0]; });
+    if (!p) return naoEncontrado();
+    var me = eu();
+    if (!(p.pessoa === me || p.gestor === me || perfil() === 'rh')) return semAcesso();
+    var aberto = p.status === 'andamento';
+    var edita = aberto && (p.pessoa === me || p.gestor === me);
+    var fb = p.feedback && db.feedbacks.find(function (f) { return f.id === p.feedback; });
+    var rod = p.rodada && db.rodadas.find(function (r) { return r.id === p.rodada; });
+    var feitas = p.acoes.filter(function (a) { return a.feita; }).length;
+    var atual = proximoCheckin(p) || p.checkins[p.checkins.length - 1];
+
+    var banner = '';
+    if (p.status === 'nao') banner = '<section class="sucesso alerta" id="fim" tabindex="-1"><div><h2>Plano encerrado: não melhorou</h2><p>' + (p.gestor === me ? 'Que tal dar um novo feedback para ' + esc(primeiro(p.pessoa)) + ', com os fatos deste período?' : 'O plano foi encerrado pela gestão.') + '</p></div>' +
+      (p.gestor === me ? '<div class="botoes"><a class="btn claro" href="#/feedback/novo?para=' + p.pessoa + '">Dar novo feedback</a><a class="btn vazado" href="#/planos">Agora não</a></div>' : '') + '</section>';
+    if (p.status === 'melhorou') banner = '<section class="sucesso" id="fim" tabindex="-1"><div><h2>Plano encerrado: melhorou</h2><p>O objetivo foi cumprido. O plano fica no histórico.</p></div></section>';
+
+    var acoesHtml = p.acoes.map(function (a, k) {
+      return '<li class="acao' + (a.feita ? ' feita' : '') + '"><input type="checkbox" id="ac' + k + '" data-mudar="marcar" data-k="' + k + '"' + (a.feita ? ' checked' : '') + (edita ? '' : ' disabled') + '>' +
+        '<label for="ac' + k + '">' + esc(a.texto) + '</label><span class="sm mu por">' + esc(primeiro(a.por)) + '</span>' +
+        (edita ? '<button class="ib" type="button" data-acao="removerAcao" data-k="' + k + '" aria-label="Remover ação: ' + esc(a.texto) + '">' + ico('lixo', 18) + '</button>' : '<span></span>') + '</li>';
+    }).join('');
+
+    var ckHtml = p.checkins.map(function (c, k) {
+      var passado = dias(c.data) < 0;
+      var ehAtual = edita && c === atual;
+      return '<li><div><b>' + dataCurta(c.data) + '</b><div class="sm mu">' + rel(c.data) + '</div></div><div>' +
+        c.comentarios.map(function (m) { return '<div class="coment">' + av(m.autor, true) + '<div><b class="sm">' + esc(nome(m.autor)) + '</b><p class="w">' + esc(m.texto) + '</p></div></div>'; }).join('') +
+        (!c.comentarios.length && passado ? '<span class="tag aviso">Sem comentário</span>' : '') +
+        (!c.comentarios.length && !passado && !ehAtual ? '<span class="sm mu">Ainda não chegou.</span>' : '') +
+        (ehAtual ? '<form class="form" data-acao="checkin" data-k="' + k + '" novalidate style="gap:8px"><div class="campo"><label class="sr" for="ck">Comentário do check-in</label><textarea id="ck" name="ck" rows="2" placeholder="Como está o andamento? Um comentário rápido basta."></textarea>' + erroCampo('e-ck', 'Escreva o comentário do check-in.') + '</div><div><button class="btn p" type="submit">Registrar check-in</button></div></form>' : '') +
+        '</div></li>';
+    }).join('');
+
+    var html = voltar() +
+      '<div class="cab" style="margin-top:4px;align-items:flex-start"><div style="min-width:0;flex:1 1 400px"><h1 style="font-size:30px;overflow-wrap:anywhere">' + esc(p.objetivo) + '</h1><p class="sub">Plano de ' + esc(nome(p.pessoa)) + ' com ' + esc(nome(p.gestor)) + '</p></div>' + statusPlano(p) + '</div>' +
+      banner +
+      '<section class="painel" style="margin-bottom:16px">' + roteiro(aberto ? 3 : 5) + '</section>' +
+      '<div class="colunas"><div class="col-larga">' +
+        '<section class="painel"><div class="cab-painel"><h2>Ações</h2><span class="sm mu">' + feitas + ' de ' + p.acoes.length + ' feitas</span></div>' +
+          '<ul>' + acoesHtml + '</ul>' +
+          (edita ? '<form data-acao="novaAcao" novalidate style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap"><label class="sr" for="nova">Nova ação</label><input id="nova" name="nova" type="text" placeholder="Nova ação" style="flex:1 1 220px"><button class="btn" type="submit">Adicionar</button></form>' +
+            '<p class="sm mu" style="margin-top:10px">Gestor e colaborador podem editar as ações.</p>' : '') +
+        '</section>' +
+        '<section class="painel"><div class="cab-painel"><h2>Check-ins</h2><span class="sm mu">Lembrete aos dois na data</span></div>' +
+          (p.checkins.length ? '<ol class="checkins">' + ckHtml + '</ol>' : '<p class="vazio">Sem datas de check-in.</p>') + '</section>' +
+      '</div><aside class="col-estreita">' +
+        '<section class="painel"><dl class="info"><dt>Pessoa</dt><dd>' + esc(nome(p.pessoa)) + '</dd><dt>Gestor</dt><dd>' + esc(nome(p.gestor)) + '</dd><dt>Data final</dt><dd>' + dataBR(p.fim) + (aberto ? ' <span class="mu" style="font-weight:400">(' + rel(p.fim) + ')</span>' : '') + '</dd></dl></section>' +
+        (fb && podeVerFeedback(fb) ? '<section class="painel"><div class="cab-painel" style="margin-bottom:12px"><h3>Nasceu deste feedback</h3>' + tagTipo(fb.tipo) + '</div><a class="fato ' + fb.tipo + '" href="#/feedback/' + fb.id + '" style="text-decoration:none;margin-bottom:12px"><p class="q">' + esc(fb.fato) + '</p></a><p class="sm mu" style="margin-top:12px">' + dataBR(fb.data) + ' · de ' + esc(nome(fb.de)) + '</p></section>' : '') +
+        (rod ? '<section class="painel"><h3 style="margin-bottom:8px">Nasceu da rodada</h3><a href="#/rodada/' + rod.id + '">' + esc(rod.nome) + '</a></section>' : '') +
+        (aberto && p.gestor === me ? '<section class="painel"><form class="form" data-acao="encerrar" novalidate style="gap:14px"><div><h3>Encerrar plano</h3><p class="sm mu" style="margin-top:6px">A data final é ' + dataBR(p.fim) + '. Você pode encerrar antes se o objetivo já foi cumprido.</p></div>' +
+          '<fieldset><legend class="sr">Resultado</legend><div class="escolhas"><label class="escolha"><input type="radio" name="res" value="melhorou"><span><b>Melhorou</b></span></label><label class="escolha erro"><input type="radio" name="res" value="nao"><span><b>Não melhorou</b></span></label></div>' + erroCampo('e-res', 'Escolha o resultado.') + '</fieldset>' +
+          '<button class="btn p" type="submit">Encerrar plano</button></form></section>' : '') +
+      '</aside></div>';
+
+    return {
+      titulo: 'Plano de ação', nav: perfil() === 'rh' ? 'historico' : 'planos', html: html,
+      depois: function () { if (ui.encerrou) { ui.encerrou = false; var b = document.getElementById('fim'); if (b) b.focus(); } },
+      acoes: {
+        marcar: function (el) { var a = p.acoes[+el.dataset.k]; a.feita = el.checked; salvar(); render(true); },
+        removerAcao: function (el) { p.acoes.splice(+el.dataset.k, 1); salvar(); render(true); },
+        novaAcao: function (f) {
+          var t = f.nova.value.trim();
+          if (!t) { f.nova.focus(); return; }
+          p.acoes.push({ texto: t, feita: false, por: me });
+          var outro = me === p.pessoa ? p.gestor : p.pessoa;
+          notificar(outro, nome(me) + ' adicionou uma ação ao plano: ' + t + '.', '#/plano/' + p.id);
+          salvar(); render(true);
+          var n = document.getElementById('nova'); if (n) n.focus();
+        },
+        checkin: function (f) {
+          var t = f.ck.value.trim();
+          if (!mostrarErro(f.ck, 'e-ck', !!t)) { f.ck.focus(); return; }
+          p.checkins[+f.dataset.k].comentarios.push({ autor: me, texto: t });
+          var outro = me === p.pessoa ? p.gestor : p.pessoa;
+          notificar(outro, nome(me) + ' registrou um check-in no plano.', '#/plano/' + p.id);
+          salvar(); render(true);
+        },
+        encerrar: function (f) {
+          var r = f.querySelector('input[name="res"]:checked');
+          if (!mostrarErro(null, 'e-res', !!r)) return;
+          p.status = r.value;
+          notificar(p.pessoa, nome(me) + ' encerrou o plano “' + p.objetivo + '”: ' + (r.value === 'melhorou' ? 'melhorou' : 'não melhorou') + '.', '#/plano/' + p.id);
+          salvar();
+          ui.encerrou = true;
+          render(true);
+          window.scrollTo(0, 0);
+        }
+      }
+    };
+  }
+
+  // ---- UC06 Agendar conversa de feedback
+  function telaConversa(params, q) {
+    var time = meuTime();
+    var feita = ui.agendada && db.conversas.find(function (c) { return c.id === ui.agendada; });
+    var proximas = db.conversas.filter(function (c) { return c.gestor === eu() && dias(c.data) >= 0; }).sort(function (a, b) { return (a.data + a.hora) < (b.data + b.hora) ? -1 : 1; });
+    var html = voltar() +
+      '<div class="cab" style="margin-top:4px"><div><h1>Agendar conversa de feedback</h1><p class="sub">Opcional. O sistema lembra você e a pessoa antes da conversa.</p></div></div>' +
+      (feita ? '<section class="sucesso" id="feita" tabindex="-1"><div><h2>Conversa agendada</h2><p>' + esc(primeiro(feita.pessoa)) + ' recebeu o aviso. Os dois serão lembrados um dia antes e uma hora antes, na plataforma.</p></div><div class="botoes"><a class="btn claro" href="#/time">Voltar ao Meu time</a><button class="btn vazado" type="button" data-acao="outra">Agendar outra</button></div></section>' :
+      '<form class="painel form" data-acao="agendar" novalidate style="max-width:720px">' +
+        '<div class="campo"><label for="pessoa">Com quem <span class="obrig" aria-hidden="true">*</span></label><select id="pessoa" name="pessoa"><option value="">Escolha uma pessoa</option>' +
+          time.map(function (x) { return '<option value="' + x.id + '"' + (x.id === q.pessoa ? ' selected' : '') + '>' + esc(x.nome) + '</option>'; }).join('') + '</select>' + erroCampo('e-pessoa', 'Escolha com quem será a conversa.') + '</div>' +
+        '<div class="linha-campos"><div class="campo"><label for="data">Data <span class="obrig" aria-hidden="true">*</span></label><input id="data" name="data" type="date" min="' + HOJE_ISO + '" value="' + somaDias(HOJE_ISO, 3) + '">' + erroCampo('e-data', 'Escolha uma data a partir de hoje.') + '</div>' +
+        '<div class="campo"><label for="hora">Hora <span class="obrig" aria-hidden="true">*</span></label><input id="hora" name="hora" type="time" value="14:00">' + erroCampo('e-hora', 'Escolha a hora.') + '</div></div>' +
+        '<div class="campo"><label for="assunto">Assunto <span class="mu" style="font-weight:400">(opcional)</span></label><input id="assunto" name="assunto" type="text"></div>' +
+        '<p class="sm mu">Lembrete na plataforma para os dois, um dia antes e uma hora antes.</p>' +
+        '<div class="botoes"><button class="btn p grande" type="submit">Agendar</button></div>' +
+      '</form>') +
+      '<section class="painel" style="margin-top:16px;max-width:720px"><h2 style="margin-bottom:12px">Próximas conversas</h2>' +
+        (proximas.length ? '<ul class="pilha" style="gap:12px">' + proximas.map(function (c) {
+          return '<li class="coment">' + av(c.pessoa, true) + '<div><b>' + esc(nome(c.pessoa)) + '</b><div class="sm mu">' + dataCurta(c.data) + ' às ' + esc(c.hora) + ' · ' + rel(c.data) + (c.assunto ? ' · ' + esc(c.assunto) : '') + '</div></div></li>';
+        }).join('') + '</ul>' : '<p class="vazio">Nenhuma conversa agendada.</p>') + '</section>';
+    return {
+      titulo: 'Agendar conversa', nav: 'time', html: html,
+      depois: function () { if (feita) { var b = document.getElementById('feita'); if (b) b.focus(); } },
+      acoes: {
+        outra: function () { ui.agendada = null; render(true); },
+        agendar: function (f) {
+          var ok1 = mostrarErro(f.pessoa, 'e-pessoa', !!f.pessoa.value);
+          var ok2 = mostrarErro(f.data, 'e-data', !!f.data.value && f.data.value >= HOJE_ISO);
+          var ok3 = mostrarErro(f.hora, 'e-hora', !!f.hora.value);
+          if (!(ok1 && ok2 && ok3)) return;
+          var c = { id: novoId('c'), gestor: eu(), pessoa: f.pessoa.value, data: f.data.value, hora: f.hora.value, assunto: f.assunto.value.trim() };
+          db.conversas.push(c);
+          notificar(c.pessoa, nome(eu()) + ' agendou uma conversa de feedback em ' + dataBR(c.data).slice(0, 5) + ' às ' + c.hora + '.', '#/desenvolvimento');
+          salvar();
+          ui.agendada = c.id;
+          render(true);
+          window.scrollTo(0, 0);
+        }
+      }
+    };
+  }
+
+  // ---- UC10 Consultar painel "Meu time"
+  function telaMeuTime() {
+    var t = db.times.find(function (x) { return x.gestor === eu(); });
+    var gente = meuTime();
+    var ids = gente.map(function (x) { return x.id; });
+    var planos = db.planos.filter(function (p) { return p.status === 'andamento' && ids.indexOf(p.pessoa) >= 0; });
+    var atrasados = planos.filter(checkinAtrasado);
+    var rodada = db.rodadas.find(function (r) { return r.status === 'andamento' && r.gestor === eu(); });
+    var conversas = db.conversas.filter(function (c) { return c.gestor === eu() && dias(c.data) >= 0; }).sort(function (a, b) { return a.data < b.data ? -1 : 1; });
+    // últimos 6 meses (RF21)
+    var meses = [];
+    for (var i = 5; i >= 0; i--) { var d = data(HOJE_ISO); d.setDate(1); d.setMonth(d.getMonth() - i); meses.push(d); }
+    var info = gente.map(function (x) {
+      var fbs = db.feedbacks.filter(function (f) { return f.para === x.id; }).sort(porDataDesc);
+      var em6 = fbs.filter(function (f) { return mesesAtras(f.data) <= 5; });
+      var porMes = meses.map(function (m) {
+        var doMes = em6.filter(function (f) { var d = data(f.data); return d.getMonth() === m.getMonth() && d.getFullYear() === m.getFullYear(); });
+        if (!doMes.length) return '';
+        return doMes.some(function (f) { return f.tipo === 'construtivo'; }) ? 'construtivo' : 'positivo';
+      });
+      var plano = db.planos.find(function (p) { return p.pessoa === x.id && p.status === 'andamento'; });
+      return { x: x, em6: em6.length, ultimo: fbs[0], porMes: porMes, plano: plano };
+    });
+    var semFb = info.filter(function (i) { return !i.em6; });
+    info.sort(function (a, b) { return (a.em6 ? 1 : 0) - (b.em6 ? 1 : 0); });
+
+    var html = '<div class="cab"><div><h1>Meu time</h1><p class="sub">' + esc(t ? t.nome : '') + ' · ' + gente.length + ' pessoas. Feedbacks dos últimos 6 meses.</p></div>' +
+      '<div class="botoes"><a class="btn" href="#/conversa">Agendar conversa</a><a class="btn p" href="#/feedback/novo">Dar feedback</a></div></div>' +
+      '<div class="cartoes">' +
+        '<a class="cartao' + (semFb.length ? ' alerta' : '') + '" href="' + (semFb.length ? '#/feedback/novo?para=' + semFb[0].x.id : '#/feedback/novo') + '"><b>' + semFb.length + '</b><span class="sm">sem feedback nos últimos 6 meses</span></a>' +
+        '<a class="cartao" href="#/planos"><b>' + planos.length + '</b><span class="sm">planos de ação ativos</span></a>' +
+        '<a class="cartao' + (atrasados.length ? ' alerta' : '') + '" href="' + (atrasados.length ? '#/plano/' + atrasados[0].id : '#/planos') + '"><b>' + atrasados.length + '</b><span class="sm">' + (atrasados.length === 1 ? 'plano com check-in atrasado' : 'planos com check-in atrasado') + '</span></a>' +
+        '<a class="cartao" href="' + (rodada ? '#/rodada/' + rodada.id : '#/rodadas') + '"><b>' + (rodada ? rodada.respondeu.length + ' de ' + rodada.participantes.length : '—') + '</b><span class="sm">' + (rodada ? 'responderam a rodada em andamento' : 'nenhuma rodada em andamento') + '</span></a>' +
+      '</div>' +
+      '<div class="cab-painel"><h2>Pessoas</h2><div class="legenda sm"><span><i class="leg-cor" style="background:var(--pos)"></i>Positivo</span><span><i class="leg-cor" style="background:var(--con)"></i>Construtivo</span><span><i class="leg-cor" style="background:var(--chip-2)"></i>Nenhum</span></div></div>' +
+      '<div class="pessoas">' + info.map(function (i) {
+        var alerta = !i.em6;
+        return '<article class="pessoa-cartao' + (alerta ? ' alerta' : '') + '">' +
+          '<div class="pessoa-cab">' + av(i.x.id) + '<div><b>' + esc(i.x.nome) + '</b><span class="sm" style="color:' + (alerta ? 'var(--aviso)' : 'var(--mudo)') + '">' + (alerta ? (i.ultimo ? 'Sem feedback há ' + mesesAtras(i.ultimo.data) + ' meses' : 'Nunca recebeu feedback') : esc(i.x.cargo)) + '</span></div></div>' +
+          '<div><div class="meses" role="img" aria-label="Feedbacks por mês: ' + i.porMes.map(function (m, k) { return MESES[meses[k].getMonth()] + ' ' + (m || 'nenhum'); }).join(', ') + '">' + i.porMes.map(function (m) { return '<i class="' + m + '"></i>'; }).join('') + '</div>' +
+          '<div class="meses-rot" aria-hidden="true">' + meses.map(function (m) { return '<span>' + MESES[m.getMonth()] + '</span>'; }).join('') + '</div></div>' +
+          '<dl class="dados sm"><dt>Feedbacks em 6 meses</dt><dd>' + i.em6 + '</dd><dt>Último</dt><dd>' + (i.ultimo ? dataCurta(i.ultimo.data) : '—') + '</dd><dt>Plano</dt><dd>' + (i.plano ? (checkinAtrasado(i.plano) ? 'Check-in atrasado' : 'Ativo') : '—') + '</dd></dl>' +
+          '<div class="botoes"><a class="btn pequeno' + (alerta ? ' p' : '') + '" href="#/feedback/novo?para=' + i.x.id + '">Dar feedback</a><a class="btn pequeno" href="#/historico/' + i.x.id + '">Histórico</a></div>' +
+        '</article>';
+      }).join('') + '</div>' +
+      '<section class="painel" style="margin-bottom:16px"><div class="cab-painel"><h2>Planos ativos</h2><a class="sm" href="#/plano/novo" style="font-weight:600">Novo plano</a></div>' +
+        (planos.length ? '<div class="rolagem"><table class="cartoes-movel"><thead><tr><th>Pessoa</th><th>Objetivo</th><th>Ações feitas</th><th>Próximo check-in</th><th>Data final</th><th>Situação</th></tr></thead><tbody>' +
+          planos.map(function (p) {
+            var prox = proximoCheckin(p);
+            return '<tr><td><span class="pessoa">' + av(p.pessoa, true) + esc(nome(p.pessoa)) + '</span></td><td style="min-width:220px"><a href="#/plano/' + p.id + '">' + esc(p.objetivo) + '</a></td><td data-rot="Ações feitas">' + p.acoes.filter(function (a) { return a.feita; }).length + '/' + p.acoes.length + '</td><td data-rot="Próximo check-in">' + (prox ? dataCurta(prox.data) : '—') + '</td><td data-rot="Data final">' + dataCurta(p.fim) + '</td><td>' + statusPlano(p) + '</td></tr>';
+          }).join('') + '</tbody></table></div>' : '<p class="vazio">Nenhum plano ativo.</p>') +
+      '</section>' +
+      '<div class="grade-2">' +
+        '<section class="painel"><div class="cab-painel"><h2>Rodada em andamento</h2><a class="sm" href="#/rodada/nova" style="font-weight:600">Nova rodada</a></div>' +
+          (rodada ? '<a href="#/rodada/' + rodada.id + '" style="display:flex;flex-direction:column;gap:8px;text-decoration:none"><b>' + esc(rodada.nome) + '</b><span class="barra"><span style="width:' + Math.round(rodada.respondeu.length / rodada.participantes.length * 100) + '%"></span></span><span class="sm mu">' + rodada.respondeu.length + ' de ' + rodada.participantes.length + ' responderam · prazo ' + dataBR(rodada.prazo) + '</span></a>' : '<p class="vazio">Nenhuma rodada em andamento.</p>') +
+        '</section>' +
+        '<section class="painel"><div class="cab-painel"><h2>Conversas agendadas</h2><a class="sm" href="#/conversa" style="font-weight:600">Agendar</a></div>' +
+          (conversas.length ? '<ul class="pilha" style="gap:12px">' + conversas.map(function (c) { return '<li class="coment">' + av(c.pessoa, true) + '<div><b>' + esc(nome(c.pessoa)) + '</b><div class="sm mu">' + dataCurta(c.data) + ' às ' + esc(c.hora) + ' · ' + rel(c.data) + (c.assunto ? ' · ' + esc(c.assunto) : '') + '</div></div></li>'; }).join('') + '</ul>' : '<p class="vazio">Nenhuma conversa agendada.</p>') +
+        '</section>' +
+      '</div>';
+    return { titulo: 'Meu time', nav: 'time', html: html };
+  }
+
+  // ---- Rodadas (lista)
+  function telaRodadas() {
+    var me = eu();
+    var doTime = perfil() === 'gestor' ? db.rodadas.filter(function (r) { return r.gestor === me; }).sort(function (a, b) { return a.prazo < b.prazo ? 1 : -1; }) : [];
+    var minhas = db.rodadas.filter(function (r) { return r.participantes.indexOf(me) >= 0; }).sort(function (a, b) { return a.prazo < b.prazo ? 1 : -1; });
+    function item(r, comoGestor) {
+      var andamento = r.status === 'andamento';
+      var respondi = r.respondeu.indexOf(me) >= 0;
+      var link = comoGestor ? '#/rodada/' + r.id : (andamento && !respondi ? '#/rodada/' + r.id + '/responder' : '#/rodada/' + r.id);
+      var tag = andamento ? (comoGestor ? '<span class="tag con">Em andamento</span>' : (respondi ? '<span class="tag pos">Respondida</span>' : '<span class="tag aviso">Falta responder</span>')) : '<span class="tag">Encerrada</span>';
+      var sub = andamento ? (comoGestor ? r.respondeu.length + ' de ' + r.participantes.length + ' responderam · ' : '') + 'prazo ' + dataBR(r.prazo) + ' (' + rel(r.prazo) + ')' : 'encerrada em ' + dataBR(r.prazo);
+      return '<a class="painel" href="' + link + '" style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;text-decoration:none"><span><b>' + esc(r.nome) + '</b><span class="sm mu" style="display:block">' + sub + '</span></span>' + tag + '</a>';
+    }
+    var html = '<div class="cab"><div><h1>Rodadas de avaliação</h1><p class="sub">Cada participante avalia os colegas e a si mesmo, de 1 a 5 por competência.</p></div>' +
+      (perfil() === 'gestor' ? '<a class="btn p" href="#/rodada/nova">Nova rodada</a>' : '') + '</div>' +
+      (perfil() === 'gestor' ? '<h2 style="margin-bottom:12px">Rodadas do time</h2>' + (doTime.length ? '<div class="pilha" style="gap:10px;margin-bottom:28px">' + doTime.map(function (r) { return item(r, true); }).join('') + '</div>' : '<p class="vazio" style="margin-bottom:28px">Nenhuma rodada criada.</p>') : '') +
+      (perfil() === 'gestor' && !minhas.length ? '' : '<h2 style="margin-bottom:12px">' + (perfil() === 'gestor' ? 'Rodadas em que participo' : 'Minhas rodadas') + '</h2>' +
+        (minhas.length ? '<div class="pilha" style="gap:10px">' + minhas.map(function (r) { return item(r, false); }).join('') + '</div>' : '<p class="vazio">Você não participa de nenhuma rodada.</p>'));
+    return { titulo: 'Rodadas de avaliação', nav: 'rodadas', html: html };
+  }
+
+  // ---- UC08 Conduzir rodada: criar
+  function telaNovaRodada() {
+    var gente = meuTime();
+    var padrao = ['com', 'pra', 'equ', 'tec'];
+    var html = voltar() +
+      '<div class="cab" style="margin-top:4px"><div><h1>Nova rodada de avaliação</h1><p class="sub">Ciclo formal, pares e 360 numa rodada só. Cada participante avalia os outros e a si mesmo, de 1 a 5 por competência, com um comentário de fatos.</p></div></div>' +
+      '<form class="painel form" data-acao="abrir" novalidate style="max-width:860px">' +
+        '<div class="campo"><label for="nome">Nome <span class="obrig" aria-hidden="true">*</span></label><input id="nome" name="nome" type="text" value="Avaliação do 1º semestre de 2027">' + erroCampo('e-nome', 'Dê um nome à rodada.') + '</div>' +
+        '<fieldset><legend>Participantes do time <span class="obrig" aria-hidden="true">*</span></legend><div class="marcas">' +
+          gente.map(function (x) { return '<label class="marcar"><input type="checkbox" name="part" value="' + x.id + '" checked>' + av(x.id, true) + esc(x.nome) + '</label>'; }).join('') +
+        '</div>' + erroCampo('e-part', 'Escolha pelo menos duas pessoas.') + '</fieldset>' +
+        '<fieldset><legend>Competências avaliadas <span class="obrig" aria-hidden="true">*</span></legend><div class="marcas">' +
+          db.competencias.map(function (c) { return '<label class="marcar"><input type="checkbox" name="comp" value="' + c.id + '"' + (padrao.indexOf(c.id) >= 0 ? ' checked' : '') + '>' + esc(c.nome) + '</label>'; }).join('') +
+        '</div>' + erroCampo('e-comp', 'Escolha pelo menos uma competência.') + '</fieldset>' +
+        '<div class="linha-campos">' +
+          '<div class="campo"><label for="prazo">Prazo <span class="obrig" aria-hidden="true">*</span></label><input id="prazo" name="prazo" type="date" min="' + somaDias(HOJE_ISO, 1) + '" value="' + somaDias(HOJE_ISO, 14) + '">' + erroCampo('e-prazo', 'O prazo precisa ser depois de hoje.') + '</div>' +
+          '<fieldset><legend>Respostas entre pares</legend><label class="marcar" style="width:fit-content"><input type="checkbox" name="anonimo" checked>Anônimas</label><p class="ajuda" style="margin-top:6px">O gestor é sempre identificado. Só as respostas entre pares ficam anônimas.</p></fieldset>' +
+        '</div>' +
+        '<p class="sm mu">Os participantes são notificados. O resultado sai no dia seguinte ao prazo, com a autoavaliação ao lado da média dos outros.</p>' +
+        '<div class="botoes"><button class="btn p grande" type="submit">Abrir rodada</button></div>' +
+      '</form>';
+    return {
+      titulo: 'Nova rodada', nav: 'rodadas', html: html,
+      acoes: {
+        abrir: function (f) {
+          var part = Array.prototype.map.call(f.querySelectorAll('input[name="part"]:checked'), function (i) { return i.value; });
+          var comps = Array.prototype.map.call(f.querySelectorAll('input[name="comp"]:checked'), function (i) { return i.value; });
+          var ok1 = mostrarErro(f.nome, 'e-nome', !!f.nome.value.trim());
+          var ok2 = mostrarErro(null, 'e-part', part.length >= 2);
+          var ok3 = mostrarErro(null, 'e-comp', comps.length >= 1);
+          var ok4 = mostrarErro(f.prazo, 'e-prazo', !!f.prazo.value && f.prazo.value > HOJE_ISO);
+          if (!(ok1 && ok2 && ok3 && ok4)) { var e = f.querySelector('.erro-campo:not([hidden])'); if (e) e.scrollIntoView({ block: 'center' }); return; }
+          var nm = f.nome.value.trim();
+          var r = { id: novoId('r'), nome: nm, curto: nm, gestor: eu(), time: user(eu()).time, participantes: part, comps: comps, prazo: f.prazo.value, anonimo: f.anonimo.checked, status: 'andamento', respondeu: [], respostas: {}, resultados: {} };
+          db.rodadas.push(r);
+          part.forEach(function (pid) { notificar(pid, 'Nova rodada: ' + nm + '. Prazo ' + dataBR(r.prazo) + '.', '#/rodada/' + r.id + '/responder'); });
+          salvar();
+          location.hash = '#/rodada/' + r.id;
+        }
+      }
+    };
+  }
+
+  // ---- UC08 Conduzir rodada: acompanhar e ver resultado (RF18, RF19)
+  function telaRodada(params) {
+    var r = db.rodadas.find(function (x) { return x.id === params[0]; });
+    if (!r) return naoEncontrado();
+    var me = eu();
+    var gestor = r.gestor === me;
+    if (!gestor && r.participantes.indexOf(me) < 0) return semAcesso();
+    var andamento = r.status === 'andamento';
+    var respondi = r.respondeu.indexOf(me) >= 0;
+    var pessoas = gestor ? r.participantes : [me];
+    var sel = pessoas.indexOf(ui.sel) >= 0 ? ui.sel : pessoas[0];
+
+    var quem = '<aside class="painel col-estreita"><div class="cab-painel"><h2>Quem respondeu</h2><span class="sm mu">' + r.respondeu.length + ' de ' + r.participantes.length + '</span></div>' +
+      '<span class="barra" style="display:block;margin-bottom:14px"><span style="width:' + Math.round(r.respondeu.length / r.participantes.length * 100) + '%"></span></span>' +
+      '<ul class="pilha" style="gap:10px">' + r.participantes.map(function (pid) {
+        var ok = r.respondeu.indexOf(pid) >= 0;
+        return '<li style="display:flex;justify-content:space-between;gap:8px;align-items:center"><span class="pessoa" style="display:flex;gap:8px;align-items:center">' + av(pid, true) + esc(nome(pid)) + '</span>' + (ok ? '<span class="tag pos">Respondeu</span>' : '<span class="tag aviso">Não respondeu</span>') + '</li>';
+      }).join('') + '</ul><p class="sm mu" style="margin-top:14px">Não responder fica registrado, sem nenhuma consequência.</p></aside>';
+
+    var resultado = '';
+    if (!andamento) {
+      var res = r.resultados[sel];
+      var linhas = res ? r.comps.map(function (c, j) {
+        var a = res.auto ? res.auto[j] : null, o = res.outros[j];
+        var pct = function (v) { return ((v - 1) / 4 * 100).toFixed(1) + '%'; };
+        var leitura = a == null ? '' : Math.abs(a - o) < 0.3 ? 'alinhado' : a > o ? 'se vê melhor' : 'se vê pior';
+        return '<li class="res"><b>' + esc(compNome(c)) + '</b>' +
+          '<div class="trilho" role="img" aria-label="' + esc(compNome(c)) + ': ' + (a != null ? 'autoavaliação ' + a + ', ' : '') + 'média dos outros ' + nota(o) + '">' +
+            (a != null ? '<span class="faixa" style="left:' + pct(Math.min(a, o)) + ';width:' + (Math.abs(a - o) / 4 * 100).toFixed(1) + '%"></span><span class="m auto" style="left:' + pct(a) + '"></span>' : '') +
+            '<span class="m outros" style="left:' + pct(o) + '"></span></div>' +
+          '<span class="sm">' + (a != null ? '<b>' + a + '</b> × ' : '') + '<b>' + nota(o) + '</b>' + (leitura ? ' · ' + leitura : ' · média dos outros') + '</span></li>';
+      }).join('') : '';
+      var coms = res && res.comentarios.length ? '<h3 style="margin:20px 0 10px">Comentários dos colegas</h3><ul class="pilha" style="gap:10px">' + res.comentarios.map(function (c) {
+        return '<li><span class="sm mu" style="font-weight:600">' + (r.anonimo ? 'Colega' : esc(nome(c.de))) + '</span><p class="w">' + esc(c.texto) + '</p></li>';
+      }).join('') + '</ul>' : '';
+      resultado = '<section class="painel col-larga"><h2 style="margin-bottom:14px">' + (gestor ? 'Resultado por pessoa' : 'Seu resultado') + '</h2>' +
+        (gestor ? '<div class="abas" role="tablist" aria-label="Pessoa">' + pessoas.map(function (pid) {
+          return '<button type="button" role="tab" class="aba" aria-selected="' + (pid === sel) + '" data-acao="sel" data-id="' + pid + '">' + av(pid, true) + esc(primeiro(pid)) + '</button>';
+        }).join('') + '</div>' : '') +
+        (res ? (res.auto ? '' : '<p class="tag aviso" style="white-space:normal;margin-bottom:12px">' + esc(primeiro(sel)) + ' não respondeu a rodada: sem autoavaliação para comparar. Os colegas avaliaram normalmente.</p>') +
+          '<div class="legenda sm" style="margin-bottom:6px">' + (res.auto ? '<span><i class="ponto auto"></i>Autoavaliação</span>' : '') + '<span><i class="ponto outros"></i>Média dos outros</span></div>' +
+          '<ul>' + linhas + '</ul><p class="sm mu" style="margin-top:8px">Escala de 1 (esquerda) a 5 (direita).</p>' + coms
+          : '<p class="vazio">Sem resultado para esta pessoa.</p>') +
+        (gestor ? '<div class="botoes" style="margin-top:20px"><a class="btn p" href="#/feedback/novo?para=' + sel + '">Dar feedback a ' + esc(primeiro(sel)) + '</a><a class="btn" href="#/plano/novo?pessoa=' + sel + '&rodada=' + r.id + '">Criar plano de ação</a></div>' : '') +
+      '</section>';
+    }
+
+    var html = voltar('Rodadas') +
+      '<div class="cab" style="margin-top:4px"><div><h1>' + esc(r.nome) + '</h1><p class="sub">Prazo ' + dataBR(r.prazo) + (andamento ? ' (' + rel(r.prazo) + ')' : '') + ' · respostas entre pares ' + (r.anonimo ? 'anônimas' : 'identificadas') + ' · ' + r.comps.map(compNome).join(', ') + '</p></div>' +
+        '<div class="botoes">' + (andamento ? '<span class="tag con">Em andamento</span>' : '<span class="tag">Encerrada</span>') +
+          (andamento && r.participantes.indexOf(me) >= 0 && !respondi ? '<a class="btn p" href="#/rodada/' + r.id + '/responder">Responder</a>' : '') + '</div></div>' +
+      (andamento ? '<div class="colunas">' +
+          (gestor ? quem + '<section class="painel col-larga"><h2 style="margin-bottom:8px">Resultado</h2><p class="mu">O resultado sai no dia seguinte ao prazo (' + dataBR(somaDias(r.prazo, 1)) + '), comparando a autoavaliação de cada pessoa com a média dos outros.</p></section>'
+            : '<section class="painel col-larga"><p>' + (respondi ? 'Você já respondeu. O resultado aparece no seu desenvolvimento depois do prazo.' : 'Você ainda não respondeu.') + '</p></section>') +
+        '</div>'
+        : '<div class="colunas">' + resultado + (gestor ? quem : '') + '</div>');
+    return {
+      titulo: r.nome, nav: 'rodadas', html: html,
+      acoes: { sel: function (el) { ui.sel = el.dataset.id; render(true); var b = document.querySelector('.aba[data-id="' + el.dataset.id + '"]'); if (b) b.focus(); } }
+    };
+  }
+
+  // ---- UC09 Responder rodada de avaliação
+  function telaResponder(params) {
+    var r = db.rodadas.find(function (x) { return x.id === params[0]; });
+    if (!r) return naoEncontrado();
+    var me = eu();
+    if (r.participantes.indexOf(me) < 0) return semAcesso();
+    var enviado = ui.respondido === r.id;
+    if (!enviado && (r.status !== 'andamento' || r.respondeu.indexOf(me) >= 0)) {
+      return { titulo: r.nome, nav: 'rodadas', html: voltar('Rodadas') + '<div class="cab" style="margin-top:4px"><div><h1>' + esc(r.nome) + '</h1><p class="sub">' + (r.status !== 'andamento' ? 'Esta rodada já foi encerrada.' : 'Você já respondeu esta rodada.') + '</p></div></div><a class="btn p" href="#/rodada/' + r.id + '">Ver a rodada</a>' };
+    }
+    var alvos = [me].concat(r.participantes.filter(function (p) { return p !== me; }));
+    var rs = rascunhos[r.id] || (rascunhos[r.id] = { cur: me, notas: {}, coment: {} });
+    var completa = function (pid) { var n = rs.notas[pid] || {}; return r.comps.every(function (c) { return n[c]; }) && (rs.coment[pid] || '').trim(); };
+    var nComp = alvos.filter(completa).length;
+    var cur = rs.cur;
+    var x = user(cur);
+
+    var html = voltar('Rodadas') +
+      '<div class="cab" style="margin-top:4px"><div><h1>' + esc(r.nome) + '</h1><p class="sub">Prazo ' + dataBR(r.prazo) + ', ' + rel(r.prazo) + '. ' + (r.anonimo ? 'Suas notas aos colegas são anônimas; o gestor sempre é identificado.' : 'As respostas são identificadas.') + '</p></div></div>' +
+      (enviado ? '<section class="sucesso" id="ok" tabindex="-1"><div><h2>Respostas enviadas</h2><p>O resultado aparece no seu desenvolvimento depois de ' + dataBR(r.prazo) + ', com sua autoavaliação ao lado da média dos colegas.</p></div><div class="botoes"><a class="btn claro" href="#/desenvolvimento">Voltar ao meu desenvolvimento</a></div></section>' :
+      '<div class="abas" role="tablist" aria-label="Quem você está avaliando">' + alvos.map(function (pid) {
+        return '<button type="button" role="tab" class="aba" aria-selected="' + (pid === cur) + '" data-acao="alvo" data-id="' + pid + '">' + av(pid, true) + (pid === me ? 'Você' : esc(primeiro(pid))) +
+          (completa(pid) ? '<span class="ok">' + ico('check', 16) + '<span class="sr">(pronta)</span></span>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<div class="colunas"><form class="painel form col-larga" data-acao="enviarResp" novalidate>' +
+        '<div style="display:flex;gap:12px;align-items:center">' + av(cur) + '<div><h2>' + (cur === me ? 'Autoavaliação' : esc(x.nome)) + '</h2><p class="mu">' + (cur === me ? 'Como você se vê em cada competência' : esc(x.cargo)) + '</p></div></div>' +
+        '<div><div class="escala sm mu" aria-hidden="true"><span>1 · precisa melhorar</span><span>5 · referência</span></div>' +
+          r.comps.map(function (c) {
+            var v = (rs.notas[cur] || {})[c];
+            return '<fieldset class="nota-linha"><legend class="sr">' + esc(compNome(c)) + '</legend><span class="rotulo" aria-hidden="true">' + esc(compNome(c)) + '</span><div class="notas">' +
+              [1, 2, 3, 4, 5].map(function (n) {
+                return '<label class="nota"><input type="radio" id="n-' + c + '-' + n + '" name="n-' + c + '" value="' + n + '" data-mudar="nota" data-c="' + c + '"' + (v === n ? ' checked' : '') + '><span>' + n + '</span><span class="sr"> de 5</span></label>';
+              }).join('') + '</div></fieldset>';
+          }).join('') + '</div>' +
+        '<div class="campo"><label for="coment">Comentário com fatos <span class="obrig" aria-hidden="true">*</span></label><span class="ajuda" id="h-coment">Cite situações concretas que justificam as notas.</span>' +
+          '<textarea id="coment" rows="4" aria-describedby="h-coment" data-digitar="coment">' + esc(rs.coment[cur] || '') + '</textarea></div>' +
+        '<div class="rodape-form"><span class="sm mu" id="progresso">' + nComp + ' de ' + alvos.length + ' avaliações completas</span>' +
+          '<span class="botoes"><button class="btn" type="button" data-acao="proxima">Salvar e próxima</button><button class="btn p" type="submit"' + (nComp < alvos.length ? ' disabled' : '') + ' id="enviar-resp">Enviar respostas</button></span></div>' +
+      '</form><aside class="painel col-estreita"><h3 style="margin-bottom:12px">Como avaliar</h3><ul class="pilha" style="gap:8px;list-style:disc;padding-left:20px">' +
+        '<li>Uma nota de 1 a 5 por competência.</li><li>Fale de comportamento e resultado, nunca de personalidade.</li><li>Você pode ir e voltar entre as pessoas. Nada é enviado até você clicar em “Enviar respostas”.</li></ul></aside></div>');
+
+    function atualizarProgresso() {
+      var n = alvos.filter(completa).length;
+      var p = document.getElementById('progresso'); if (p) p.textContent = n + ' de ' + alvos.length + ' avaliações completas';
+      var b = document.getElementById('enviar-resp'); if (b) b.disabled = n < alvos.length;
+      var aba = document.querySelector('.aba[data-id="' + cur + '"]');
+      if (aba) {
+        var tem = aba.querySelector('.ok');
+        if (completa(cur) && !tem) aba.insertAdjacentHTML('beforeend', '<span class="ok">' + ico('check', 16) + '<span class="sr">(pronta)</span></span>');
+        if (!completa(cur) && tem) tem.remove();
+      }
+    }
+    return {
+      titulo: 'Responder rodada', nav: 'rodadas', html: html,
+      depois: function () { if (enviado) { var b = document.getElementById('ok'); if (b) b.focus(); } },
+      acoes: {
+        alvo: function (el) { rs.cur = el.dataset.id; render(true); var b = document.querySelector('.aba[data-id="' + el.dataset.id + '"]'); if (b) b.focus(); },
+        nota: function (el) { rs.notas[cur] = rs.notas[cur] || {}; rs.notas[cur][el.dataset.c] = +el.value; atualizarProgresso(); },
+        coment: function (el) { rs.coment[cur] = el.value; atualizarProgresso(); },
+        proxima: function () {
+          var i = alvos.indexOf(cur);
+          var prox = alvos.slice(i + 1).concat(alvos.slice(0, i)).find(function (p) { return !completa(p); });
+          if (prox) { rs.cur = prox; render(true); window.scrollTo(0, 0); }
+          else { var b = document.getElementById('enviar-resp'); if (b) b.focus(); }
+        },
+        enviarResp: function () {
+          if (alvos.filter(completa).length < alvos.length) return;
+          r.respostas[me] = { notas: rs.notas, coment: rs.coment };
+          r.respondeu.push(me);
+          db.notificacoes.forEach(function (n) { if (n.para === me && n.link === '#/rodada/' + r.id + '/responder') n.lida = true; });
+          delete rascunhos[r.id];
+          salvar();
+          ui.respondido = r.id;
+          render(true);
+          window.scrollTo(0, 0);
+        }
+      }
+    };
+  }
+
+  // ---- UC11 Consultar histórico de feedbacks (e RF05 competência específica)
+  function telaHistorico(params) {
+    var me = eu();
+    var p = perfil();
+    var opcoes = p === 'rh' ? db.usuarios.slice().sort(function (a, b) { return a.nome.localeCompare(b.nome); }) : p === 'gestor' ? [user(me)].concat(meuTime()) : [user(me)];
+    var pid = params[0] || (p === 'gestor' && opcoes[1] ? opcoes[1].id : (opcoes[0] && opcoes[0].id)) || me;
+    if (!user(pid)) return naoEncontrado();
+    if (!podeVerPessoa(pid)) return semAcesso();
+    var x = user(pid);
+    var ehGestor = souGestorDe(pid);
+    var f = ui.filtro || (ui.filtro = { periodo: '12', tipo: '', comp: '' });
+    var todos = db.feedbacks.filter(function (fb) { return fb.para === pid; }).sort(porDataDesc);
+    var lista = todos.filter(function (fb) {
+      if (f.tipo && fb.tipo !== f.tipo) return false;
+      if (f.comp && fb.comp !== f.comp) return false;
+      if (f.periodo !== 'tudo' && mesesAtras(fb.data) >= +f.periodo) return false;
+      return true;
+    });
+    var cargo = db.competencias.filter(function (c) { return c.cargos.indexOf(x.cargo) >= 0; });
+    var especificas = x.especificas.map(comp).filter(Boolean);
+    var disponiveis = db.competencias.filter(function (c) { return c.cargos.indexOf(x.cargo) < 0 && x.especificas.indexOf(c.id) < 0; });
+    var planos = db.planos.filter(function (pl) { return pl.pessoa === pid; });
+    var proprio = pid === me;
+    var titulo = proprio ? 'Meu histórico' : 'Histórico de ' + x.nome;
+
+    var html = (p === 'gestor' && !proprio ? voltar('Meu time') : '') +
+      '<div class="cab" style="margin-top:4px"><div style="display:flex;gap:14px;align-items:center">' + av(pid) + '<div><h1>' + esc(x.nome) + '</h1><p class="sub" style="margin-top:4px">' + esc(x.cargo) + ' · ' + esc(time(x.time).nome) + (x.ativo ? '' : ' · desativado') + '</p></div></div>' +
+        '<div class="botoes">' +
+          (opcoes.length > 1 ? '<label class="sr" for="trocar">Ver outra pessoa</label><select id="trocar" data-mudar="trocar" style="width:auto;min-width:200px">' + opcoes.map(function (o) { return '<option value="' + o.id + '"' + (o.id === pid ? ' selected' : '') + '>' + esc(o.nome) + '</option>'; }).join('') + '</select>' : '') +
+          (ehGestor ? '<a class="btn" href="#/conversa?pessoa=' + pid + '">Agendar conversa</a><a class="btn p" href="#/feedback/novo?para=' + pid + '">Dar feedback</a>' : '') +
+        '</div></div>' +
+      '<div class="colunas"><div class="col-larga">' +
+        '<section class="painel"><div class="cab-painel"><h2>Evolução por competência</h2><span class="sm mu">Média das notas dos outros, de 1 a 5</span></div>' + grafico(pid) + '</section>' +
+        '<section class="painel"><div class="cab-painel"><h2>Histórico de feedbacks</h2><span class="sm mu">' + lista.length + ' de ' + todos.length + '</span></div>' +
+          '<div class="linha-campos" style="margin-bottom:12px">' +
+            '<div class="campo"><label class="sm" for="fper">Período</label><select id="fper" data-mudar="filtro" data-f="periodo"><option value="6"' + (f.periodo === '6' ? ' selected' : '') + '>Últimos 6 meses</option><option value="12"' + (f.periodo === '12' ? ' selected' : '') + '>Últimos 12 meses</option><option value="tudo"' + (f.periodo === 'tudo' ? ' selected' : '') + '>Tudo</option></select></div>' +
+            '<div class="campo"><label class="sm" for="ftp">Tipo</label><select id="ftp" data-mudar="filtro" data-f="tipo"><option value="">Todos</option><option value="positivo"' + (f.tipo === 'positivo' ? ' selected' : '') + '>Positivo</option><option value="construtivo"' + (f.tipo === 'construtivo' ? ' selected' : '') + '>Construtivo</option></select></div>' +
+            '<div class="campo"><label class="sm" for="fcp">Competência</label><select id="fcp" data-mudar="filtro" data-f="comp"><option value="">Todas</option>' + db.competencias.map(function (c) { return '<option value="' + c.id + '"' + (f.comp === c.id ? ' selected' : '') + '>' + esc(c.nome) + '</option>'; }).join('') + '</select></div>' +
+          '</div>' +
+          (lista.length ? '<div>' + lista.map(function (fb) { return itemFeedback(fb, 'de'); }).join('') + '</div>' : '<p class="vazio">Nenhum feedback com esses filtros.</p>') +
+        '</section>' +
+      '</div><aside class="col-estreita">' +
+        '<section class="painel"><h3 style="margin-bottom:12px">Competências</h3>' +
+          '<p class="sm mu" style="margin-bottom:6px">Do cargo</p><div class="tags" style="margin-bottom:14px">' + (cargo.length ? cargo.map(function (c) { return '<span class="tag">' + esc(c.nome) + '</span>'; }).join('') : '<span class="sm mu">Nenhuma</span>') + '</div>' +
+          '<p class="sm mu" style="margin-bottom:6px">Específicas desta pessoa</p><div class="tags">' + (especificas.length ? especificas.map(function (c) { return '<span class="tag con">' + esc(c.nome) + '</span>'; }).join('') : '<span class="sm mu">Nenhuma</span>') + '</div>' +
+          (ehGestor && disponiveis.length ? '<form data-acao="addEsp" style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><label class="sr" for="esp">Competência específica</label><select id="esp" name="esp" style="flex:1 1 160px">' + disponiveis.map(function (c) { return '<option value="' + c.id + '">' + esc(c.nome) + '</option>'; }).join('') + '</select><button class="btn" type="submit">Adicionar</button></form>' : '') +
+        '</section>' +
+        '<section class="painel"><h3 style="margin-bottom:12px">Planos de ação</h3>' +
+          (planos.length ? '<ul class="pilha" style="gap:12px">' + planos.map(function (pl) { return '<li><a href="#/plano/' + pl.id + '" style="font-weight:600">' + esc(pl.objetivo) + '</a><div style="margin-top:6px">' + statusPlano(pl) + '</div></li>'; }).join('') + '</ul>' : '<p class="vazio">Nenhum plano.</p>') +
+        '</section>' +
+      '</aside></div>';
+    return {
+      titulo: titulo, nav: proprio && p !== 'rh' ? (p === 'gestor' ? 'desenvolvimento' : 'historico') : 'historico', html: html,
+      acoes: {
+        trocar: function (el) { location.hash = '#/historico/' + el.value; },
+        filtro: function (el) { f[el.dataset.f] = el.value; render(true); },
+        addEsp: function (form) { var v = form.esp.value; if (v && x.especificas.indexOf(v) < 0) { x.especificas.push(v); salvar(); render(true); } }
+      }
+    };
+  }
+
+  function grafico(pid) {
+    var rods = db.rodadas.filter(function (r) { return r.status === 'encerrada' && r.resultados[pid]; }).sort(function (a, b) { return a.prazo < b.prazo ? -1 : 1; });
+    if (!rods.length) return '<p class="vazio">Ainda não há rodadas encerradas para esta pessoa.</p>';
+    var ids = [];
+    rods.forEach(function (r) { r.comps.forEach(function (c) { if (ids.indexOf(c) < 0) ids.push(c); }); });
+    var cores = ['#3f5a0c', '#22507a', '#b0611b', '#7a3f6e', '#5b6e7a', '#8f2a1d'];
+    var tracos = ['', '6 4', '2 4', '10 4 2 4', '', '6 4'];
+    var W = window.innerWidth < 600 ? 340 : 640, H = window.innerWidth < 600 ? 220 : 240, L = 28, R = 12, T = 14, B = 34;
+    var xs = function (i) { return rods.length === 1 ? (L + (W - L - R) / 2) : L + i * (W - L - R) / (rods.length - 1); };
+    var ys = function (v) { return T + (5 - v) / 4 * (H - T - B); };
+    var g = '';
+    for (var v = 1; v <= 5; v++) g += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + ys(v) + '" y2="' + ys(v) + '" stroke="#d6d3cb" stroke-width="1"/><text x="' + (L - 10) + '" y="' + (ys(v) + 4) + '" text-anchor="end">' + v + '</text>';
+    rods.forEach(function (r, i) { g += '<text x="' + xs(i) + '" y="' + (H - 10) + '" text-anchor="' + (rods.length > 1 && i === 0 ? 'start' : rods.length > 1 && i === rods.length - 1 ? 'end' : 'middle') + '">' + esc(r.curto) + '</text>'; });
+    var resumo = [];
+    ids.forEach(function (c, k) {
+      var pts = [];
+      rods.forEach(function (r, i) { var j = r.comps.indexOf(c); if (j >= 0) pts.push([xs(i), ys(r.resultados[pid].outros[j]), r.resultados[pid].outros[j], r.curto]); });
+      if (!pts.length) return;
+      g += '<polyline fill="none" stroke="' + cores[k % cores.length] + '" stroke-width="2.5" stroke-dasharray="' + tracos[k % tracos.length] + '" points="' + pts.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '"/>';
+      pts.forEach(function (p) { g += '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="4" fill="' + cores[k % cores.length] + '"/>'; });
+      resumo.push(compNome(c) + ': ' + pts.map(function (p) { return p[3] + ' ' + nota(p[2]); }).join(', '));
+    });
+    var leg = '<div class="legenda sm" style="margin-bottom:8px">' + ids.map(function (c, k) {
+      return '<span><svg width="26" height="10" aria-hidden="true"><line x1="0" x2="26" y1="5" y2="5" stroke="' + cores[k % cores.length] + '" stroke-width="2.5" stroke-dasharray="' + tracos[k % tracos.length] + '"/></svg>' + esc(compNome(c)) + '</span>';
+    }).join('') + '</div>';
+    return leg + '<svg class="grafico" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Evolução por competência. ' + esc(resumo.join('. ')) + '">' + g + '</svg>';
+  }
+
+  // ---- UC02 Manter usuários e times
+  function telaUsuarios() {
+    var ed = ui.editando;
+    var alvo = ed && ed !== 'novo' ? user(ed) : null;
+    var paleta = ['#d3dbb5', '#c9d8e4', '#ecd9b4', '#e3cad4', '#cfd6cf', '#d9d2e6'];
+    var formUser = ed ? '<form class="painel form" data-acao="salvarUser" novalidate id="form-user" tabindex="-1" style="margin-bottom:16px">' +
+        '<h2>' + (alvo ? 'Editar ' + esc(alvo.nome) : 'Novo usuário') + '</h2>' +
+        '<div class="linha-campos">' +
+          '<div class="campo"><label for="u-nome">Nome <span class="obrig" aria-hidden="true">*</span></label><input id="u-nome" name="nome" type="text" value="' + esc(alvo ? alvo.nome : '') + '">' + erroCampo('e-unome', 'Informe o nome.') + '</div>' +
+          '<div class="campo"><label for="u-email">E-mail <span class="obrig" aria-hidden="true">*</span></label><input id="u-email" name="email" type="email" value="' + esc(alvo ? alvo.email : '') + '">' + erroCampo('e-uemail', 'Informe um e-mail válido que ainda não esteja em uso.') + '</div>' +
+        '</div><div class="linha-campos">' +
+          '<div class="campo"><label for="u-cargo">Cargo</label><select id="u-cargo" name="cargo">' + db.cargos.map(function (c) { return '<option' + (alvo && alvo.cargo === c ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="campo"><label for="u-time">Time</label><select id="u-time" name="time">' + db.times.map(function (t) { return '<option value="' + t.id + '"' + (alvo && alvo.time === t.id ? ' selected' : '') + '>' + esc(t.nome) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="campo"><label for="u-perfil">Perfil</label><select id="u-perfil" name="perfil">' + [['colaborador', 'Colaborador'], ['gestor', 'Gestor'], ['rh', 'RH']].map(function (o) { return '<option value="' + o[0] + '"' + (alvo && alvo.perfil === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>' +
+        '</div><div class="botoes"><button class="btn p" type="submit">Salvar</button><button class="btn" type="button" data-acao="fecharForm">Cancelar</button></div></form>' : '';
+    var formTime = ui.novoTime ? '<form class="painel form" data-acao="salvarTime" novalidate id="form-time" tabindex="-1" style="margin-top:16px;max-width:640px"><h3>Novo time</h3><div class="linha-campos">' +
+        '<div class="campo"><label for="t-nome">Nome <span class="obrig" aria-hidden="true">*</span></label><input id="t-nome" name="nome" type="text">' + erroCampo('e-tnome', 'Informe um nome que ainda não esteja em uso.') + '</div>' +
+        '<div class="campo"><label for="t-gestor">Gestor</label><select id="t-gestor" name="gestor">' + db.usuarios.filter(function (u) { return u.ativo; }).map(function (u) { return '<option value="' + u.id + '">' + esc(u.nome) + '</option>'; }).join('') + '</select></div>' +
+      '</div><div class="botoes"><button class="btn p" type="submit">Criar time</button><button class="btn" type="button" data-acao="fecharTime">Cancelar</button></div></form>' : '';
+
+    var html = '<div class="cab"><div><h1>Usuários e times</h1><p class="sub">Ninguém é excluído: quem sai é desativado e o histórico continua.</p></div>' +
+      (ed ? '' : '<button class="btn p" type="button" data-acao="novoUser">Novo usuário</button>') + '</div>' +
+      formUser +
+      '<section class="painel" style="margin-bottom:28px"><div class="rolagem"><table class="cartoes-movel"><thead><tr><th>Nome</th><th>E-mail</th><th>Cargo</th><th>Time</th><th>Perfil</th><th>Situação</th><th><span class="sr">Ações</span></th></tr></thead><tbody>' +
+        db.usuarios.map(function (u) {
+          return '<tr class="' + (u.ativo ? '' : 'inativo') + '"><td><span class="pessoa">' + av(u.id, true) + '<b>' + esc(u.nome) + '</b></span></td><td data-rot="E-mail">' + esc(u.email) + '</td><td data-rot="Cargo" style="white-space:nowrap">' + esc(u.cargo) + '</td><td data-rot="Time" style="white-space:nowrap">' + esc(time(u.time).nome) + '</td><td data-rot="Perfil">' + (u.perfil === 'rh' ? 'RH' : u.perfil === 'gestor' ? 'Gestor' : 'Colaborador') + '</td>' +
+            '<td data-rot="Situação">' + (u.ativo ? '<span class="tag pos">Ativo</span>' : '<span class="tag">Desativado</span>') + '</td>' +
+            '<td><span class="botoes" style="flex-wrap:nowrap"><button class="btn pequeno" type="button" data-acao="editar" data-id="' + u.id + '">Editar<span class="sr"> ' + esc(u.nome) + '</span></button>' +
+            (u.id !== eu() ? '<button class="btn pequeno" type="button" data-acao="alternar" data-id="' + u.id + '">' + (u.ativo ? 'Desativar' : 'Reativar') + '<span class="sr"> ' + esc(u.nome) + '</span></button>' : '') + '</span></td></tr>';
+        }).join('') + '</tbody></table></div></section>' +
+      '<h2 style="margin-bottom:12px">Times</h2><div class="grade-2">' + db.times.map(function (t) {
+        var membros = db.usuarios.filter(function (u) { return u.time === t.id && u.ativo; });
+        return '<section class="painel"><div class="cab-painel"><h3>' + esc(t.nome) + '</h3><span class="sm mu">' + membros.length + (membros.length === 1 ? ' pessoa ativa' : ' pessoas ativas') + '</span></div>' +
+          '<div class="campo" style="margin-bottom:14px"><label class="sm" for="g-' + t.id + '">Gestor</label><select id="g-' + t.id + '" data-mudar="gestorTime" data-time="' + t.id + '">' + db.usuarios.filter(function (u) { return u.ativo || u.id === t.gestor; }).map(function (u) { return '<option value="' + u.id + '"' + (u.id === t.gestor ? ' selected' : '') + '>' + esc(u.nome) + '</option>'; }).join('') + '</select></div>' +
+          '<div class="tags">' + (membros.length ? membros.map(function (u) { return '<span class="tag">' + esc(u.nome) + '</span>'; }).join('') : '<span class="sm mu">Sem pessoas. Mude o time de alguém na tabela.</span>') + '</div></section>';
+      }).join('') + '</div>' +
+      (ui.novoTime ? formTime : '<div style="margin-top:16px"><button class="btn" type="button" data-acao="novoTime">Novo time</button></div>');
+
+    return {
+      titulo: 'Usuários e times', nav: 'usuarios', html: html,
+      depois: function () { if (ui.focarForm) { var fm = document.getElementById(ui.focarForm); ui.focarForm = null; if (fm) { fm.scrollIntoView({ block: 'start' }); var i = fm.querySelector('input'); if (i) i.focus({ preventScroll: true }); } } },
+      acoes: {
+        novoUser: function () { ui.editando = 'novo'; ui.focarForm = 'form-user'; render(true); },
+        editar: function (el) { ui.editando = el.dataset.id; ui.focarForm = 'form-user'; render(true); },
+        fecharForm: function () { ui.editando = null; render(true); },
+        alternar: function (el) { var u = user(el.dataset.id); u.ativo = !u.ativo; salvar(); render(true); },
+        salvarUser: function (f) {
+          var nm = f.nome.value.trim(), em = f.email.value.trim().toLowerCase();
+          var emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em) && !db.usuarios.some(function (u) { return u.email.toLowerCase() === em && u !== alvo; });
+          var ok1 = mostrarErro(f.nome, 'e-unome', !!nm);
+          var ok2 = mostrarErro(f.email, 'e-uemail', emailOk);
+          if (!(ok1 && ok2)) return;
+          if (alvo) { alvo.nome = nm; alvo.email = em; alvo.cargo = f.cargo.value; alvo.time = f.time.value; alvo.perfil = f.perfil.value; }
+          else db.usuarios.push({ id: novoId('u'), nome: nm, email: em, cargo: f.cargo.value, time: f.time.value, perfil: f.perfil.value, ativo: true, cor: paleta[db.usuarios.length % paleta.length], especificas: [] });
+          salvar(); ui.editando = null; render(true);
+        },
+        gestorTime: function (el) { var t = time(el.dataset.time); t.gestor = el.value; salvar(); render(true); },
+        novoTime: function () { ui.novoTime = true; ui.focarForm = 'form-time'; render(true); },
+        fecharTime: function () { ui.novoTime = false; render(true); },
+        salvarTime: function (f) {
+          var nm = f.nome.value.trim();
+          if (!mostrarErro(f.nome, 'e-tnome', !!nm && !db.times.some(function (t) { return t.nome.toLowerCase() === nm.toLowerCase(); }))) return;
+          db.times.push({ id: novoId('t'), nome: nm, gestor: f.gestor.value });
+          salvar(); ui.novoTime = false; render(true);
+        }
+      }
+    };
+  }
+
+  // ---- UC03 Manter competências
+  function telaCompetencias() {
+    var html = '<div class="cab"><div><h1>Competências</h1><p class="sub">Marque quais competências são fixas de cada cargo. O gestor ainda pode adicionar competências específicas a uma pessoa, no histórico dela.</p></div></div>' +
+      '<section class="painel"><div class="rolagem"><table class="matriz"><thead><tr><th>Competência</th>' + db.cargos.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        db.competencias.map(function (c) {
+          return '<tr><td style="white-space:nowrap;font-weight:600">' + esc(c.nome) + '</td>' + db.cargos.map(function (cg, j) {
+            return '<td><input type="checkbox" id="m-' + c.id + '-' + j + '" data-mudar="fixa" data-c="' + c.id + '" data-cargo="' + esc(cg) + '" aria-label="' + esc(c.nome) + ' é fixa de ' + esc(cg) + '"' + (c.cargos.indexOf(cg) >= 0 ? ' checked' : '') + '></td>';
+          }).join('') + '</tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<form data-acao="addComp" novalidate style="display:flex;gap:8px;margin-top:20px;flex-wrap:wrap;align-items:flex-end;max-width:560px"><div class="campo" style="flex:1 1 240px"><label for="nova-comp">Nova competência</label><input id="nova-comp" name="nome" type="text" placeholder="Ex.: Negociação">' + erroCampo('e-comp', 'Informe um nome que ainda não esteja na lista.') + '</div><button class="btn p" type="submit">Adicionar</button></form>' +
+      '</section>';
+    return {
+      titulo: 'Competências', nav: 'competencias', html: html,
+      acoes: {
+        fixa: function (el) {
+          var c = comp(el.dataset.c), cg = el.dataset.cargo;
+          if (el.checked) { if (c.cargos.indexOf(cg) < 0) c.cargos.push(cg); } else c.cargos = c.cargos.filter(function (x) { return x !== cg; });
+          salvar();
+        },
+        addComp: function (f) {
+          var nm = f.nome.value.trim();
+          if (!mostrarErro(f.nome, 'e-comp', !!nm && !db.competencias.some(function (c) { return c.nome.toLowerCase() === nm.toLowerCase(); }))) { f.nome.focus(); return; }
+          db.competencias.push({ id: novoId('c'), nome: nm, cargos: [] });
+          salvar(); render(true);
+          var i = document.getElementById('nova-comp'); if (i) i.focus();
+        }
+      }
+    };
+  }
+
+  // ================================================================ roteamento
+  var ROTAS = [
+    [/^login$/, telaLogin, null],
+    [/^desenvolvimento$/, telaDesenvolvimento, ['colaborador', 'gestor']],
+    [/^feedback\/novo$/, telaDarFeedback, ['colaborador', 'gestor']],
+    [/^feedback\/(\w+)$/, telaFeedback, null],
+    [/^planos$/, telaPlanos, ['colaborador', 'gestor']],
+    [/^plano\/novo$/, telaNovoPlano, ['gestor']],
+    [/^plano\/(\w+)$/, telaPlano, null],
+    [/^conversa$/, telaConversa, ['gestor']],
+    [/^time$/, telaMeuTime, ['gestor']],
+    [/^rodadas$/, telaRodadas, ['colaborador', 'gestor']],
+    [/^rodada\/nova$/, telaNovaRodada, ['gestor']],
+    [/^rodada\/(\w+)\/responder$/, telaResponder, ['colaborador', 'gestor']],
+    [/^rodada\/(\w+)$/, telaRodada, ['colaborador', 'gestor']],
+    [/^historico(?:\/(\w+))?$/, telaHistorico, null],
+    [/^usuarios$/, telaUsuarios, ['rh']],
+    [/^competencias$/, telaCompetencias, ['rh']]
+  ];
+
+  function lerHash() {
+    var h = location.hash.replace(/^#\/?/, '');
+    var partes = h.split('?');
+    var q = {};
+    (partes[1] || '').split('&').forEach(function (kv) { if (!kv) return; var p = kv.split('='); q[decodeURIComponent(p[0])] = decodeURIComponent(p[1] || ''); });
+    return { caminho: partes[0], q: q };
+  }
+
+  function render(mesmaTela) {
+    var app = document.getElementById('app');
+    var h = lerHash();
+    if (!eu() || !user(eu()) || !user(eu()).ativo) {
+      db.sessao = null;
+      if (h.caminho !== 'login') { location.replace('#/login'); return; }
+    } else if (h.caminho === 'login' || h.caminho === '') { location.replace(inicio()); return; }
+
+    var mudou = location.hash !== ultimaRota;
+    if (mudou && !mesmaTela) { ui = {}; }
+    ultimaRota = location.hash;
+
+    var tela = null;
+    for (var i = 0; i < ROTAS.length; i++) {
+      var m = h.caminho.match(ROTAS[i][0]);
+      if (m) {
+        if (ROTAS[i][2] && ROTAS[i][2].indexOf(perfil()) < 0) { tela = semAcesso(); break; }
+        tela = ROTAS[i][1](m.slice(1).filter(function (x) { return x !== undefined; }), h.q);
+        break;
+      }
+    }
+    if (!tela) tela = naoEncontrado();
+
+    var focoId = mesmaTela && document.activeElement ? document.activeElement.id : null;
+    var y = window.scrollY;
+    acoes = tela.acoes || {};
+    app.innerHTML = tela.semShell ? '<main id="conteudo" tabindex="-1">' + tela.html + '</main>' : shell(tela);
+    document.title = tela.titulo + ' · Sistema de feedback';
+    if (tela.depois) tela.depois();
+    if (mesmaTela) {
+      window.scrollTo(0, y);
+      if (focoId && !document.activeElement.closest('.sucesso')) { var el = document.getElementById(focoId); if (el && document.activeElement === document.body) el.focus({ preventScroll: true }); }
+    } else {
+      window.scrollTo(0, 0);
+      var c = document.getElementById('conteudo');
+      if (c && !tela.semShell && document.activeElement === document.body) c.focus({ preventScroll: true });
+    }
+  }
+
+  var ultimaRotaAnterior = null;
+  function irVoltar() {
+    if (ultimaRotaAnterior && ultimaRotaAnterior.indexOf('#/login') !== 0) history.back();
+    else location.hash = inicio();
+  }
+
+  // ---------------------------------------------------------------- eventos
+  document.addEventListener('click', function (e) {
+    var alvo = e.target.closest('[data-acao]');
+    if (ui.notifs && !e.target.closest('.notifs') && !(alvo && alvo.dataset.acao === 'notifs')) {
+      ui.notifs = false;
+      document.querySelectorAll('.notifs').forEach(function (n) { n.remove(); });
+      var b = document.querySelector('[data-acao="notifs"]'); if (b) b.setAttribute('aria-expanded', 'false');
+    }
+    var linkNotif = e.target.closest('.notifs a');
+    if (linkNotif) {
+      db.notificacoes.forEach(function (n) { if (n.para === eu()) n.lida = true; });
+      salvar();
+      ui.notifs = false;
+      if (linkNotif.getAttribute('href') === location.hash) { e.preventDefault(); render(true); }
+      return;
+    }
+    if (!alvo || alvo.tagName === 'FORM') return;
+    var nomeAcao = alvo.dataset.acao;
+    if (nomeAcao === 'sair') { db.sessao = null; salvar(); rascunhos = {}; location.hash = '#/login'; return; }
+    if (nomeAcao === 'voltar') { irVoltar(); return; }
+    if (nomeAcao === 'notifs') {
+      ui.notifs = !ui.notifs;
+      render(true);
+      if (ui.notifs) { var primeiroLink = document.querySelector('.notifs a'); if (primeiroLink) primeiroLink.focus(); }
+      return;
+    }
+    if (acoes[nomeAcao]) { e.preventDefault(); acoes[nomeAcao](alvo, e); }
+  });
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (f.dataset.acao && acoes[f.dataset.acao]) { e.preventDefault(); acoes[f.dataset.acao](f, e); }
+  });
+  document.addEventListener('change', function (e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.mudar && acoes[el.dataset.mudar]) acoes[el.dataset.mudar](el, e);
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.digitar && acoes[el.dataset.digitar]) acoes[el.dataset.digitar](el, e);
+    if (el.getAttribute && el.getAttribute('aria-invalid') === 'true' && (el.value || '').trim()) {
+      el.removeAttribute('aria-invalid');
+      var id = el.getAttribute('aria-describedby');
+      (id || '').split(' ').forEach(function (i) { var er = document.getElementById(i); if (er && er.classList.contains('erro-campo')) er.hidden = true; });
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && ui.notifs) {
+      ui.notifs = false; render(true);
+      var b = document.querySelector('[data-acao="notifs"]'); if (b) b.focus();
+    }
+  });
+  var estreito = window.innerWidth < 600;
+  window.addEventListener('resize', function () {
+    var agora = window.innerWidth < 600;
+    if (agora !== estreito) { estreito = agora; if (document.querySelector('.grafico')) render(true); }
+  });
+  window.addEventListener('hashchange', function () { ultimaRotaAnterior = ultimaRota; render(false); });
+
+  if (!location.hash) location.replace(eu() ? inicio() : '#/login');
+  render(false);
+})();
+</script>
+</body>
+</html>
