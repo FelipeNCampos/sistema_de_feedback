@@ -1,0 +1,41 @@
+@startuml dpn-04-rodada-com-sistema
+!include estilo.iuml
+title DPN-04 — Rodada de avaliação com o sistema (TO-BE)
+
+|Gestor|
+start
+:Criar a rodada: participantes do time,\ncompetências, prazo e anonimato\nentre pares [UC08, RF16, RN05];
+|Sistema|
+:Copiar as competências e gerar as\navaliações, inclusive a autoavaliação;
+:Notificar os participantes;
+fork
+  |Participante|
+  :Avaliar os outros participantes e a si\nmesmo: nota de 1 a 5 por competência\ne comentário com fatos [UC09, RF17];
+fork again
+  |Gestor|
+  :Acompanhar quem respondeu\ne quem não respondeu [RF18];
+fork again
+  |Sistema|
+  :Lembrar no dia do prazo;
+end fork
+|Sistema|
+:Encerrar a rodada depois do prazo\ne registrar quem não respondeu,\nsem consequência [RN06];
+:Calcular o resultado de cada pessoa:\nautoavaliação × média dos outros [RF19];
+|Gestor|
+:Consultar o resultado [UC08, RF19];
+if (Precisa agir?) then (sim)
+  :Dar feedback [UC04] ou criar\nplano de ação [UC07];
+  note right: segue o DPN-03
+else (não)
+endif
+|Participante|
+:Ver o próprio resultado em\n"Meu desenvolvimento" [UC05, RF20];
+stop
+
+legend right
+  Notação: UML 2.5.1 (atividades), com partições por papel.
+  Participante: Colaborador ou Gestor escolhido para a rodada.
+  Gestor e RH acompanham a evolução entre rodadas
+  no histórico (UC11, RF22).
+endlegend
+@enduml

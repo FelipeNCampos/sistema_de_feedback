@@ -1,0 +1,53 @@
+@startuml dpn-03-feedback-com-sistema
+!include estilo.iuml
+title DPN-03 — Feedback do dia a dia com o sistema (TO-BE)
+
+|Gestor|
+start
+:Observar um comportamento\nou resultado (fato);
+if (Agendar conversa?) then (sim)
+  :Agendar conversa de feedback:\ndata, hora e participante\n[UC06, RF11];
+  |Sistema|
+  :Lembrar gestor e colaborador\nantes da conversa [RF11];
+  |Gestor|
+  :Conversar com o colaborador\n(fora do sistema);
+else (não)
+endif
+:Registrar o feedback em uma tela:\nreceptor, tipo, fato obrigatório,\ntexto e competência [UC04, RF06, RF07];
+|Sistema|
+:Gravar o feedback com emissor e data;\nsem edição nem exclusão [RN01, RN02];
+:Notificar o receptor [RF09];
+|Colaborador|
+:Ler em "Meu desenvolvimento"\ne comentar, se quiser [UC05, RF08];
+|Gestor|
+if (Tipo do feedback?) then (positivo)
+  stop
+else (construtivo)
+endif
+:Criar plano de ação: objetivo, ações,\ndatas de check-in e data final\n[UC07, RF10, RF12];
+|Colaborador|
+:Editar as ações do plano [RF13];
+repeat
+  |Sistema|
+  :Lembrar os dois na data\ndo check-in [RF14];
+  |Colaborador|
+  :Registrar comentário de check-in\n(colaborador ou gestor) [RF14];
+repeat while (Chegou a data final?) is (não) not (sim)
+|Gestor|
+:Encerrar o plano: "melhorou"\nou "não melhorou" [RF15];
+if (Melhorou?) then (sim)
+  stop
+else (não)
+  |Sistema|
+  :Sugerir um novo feedback [RF15];
+  note right: recomeça em\n"Registrar o feedback"
+  stop
+endif
+
+legend right
+  Notação: UML 2.5.1 (atividades), com partições por papel.
+  Entre colchetes: caso de uso e requisito que a atividade realiza.
+  Qualquer colaborador também dá feedback (UC04);
+  o plano de ação é criado pelo gestor.
+endlegend
+@enduml

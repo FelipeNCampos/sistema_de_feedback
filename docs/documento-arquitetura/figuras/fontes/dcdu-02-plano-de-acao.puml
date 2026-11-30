@@ -1,0 +1,46 @@
+@startuml dcdu-02-plano-de-acao
+!include estilo.iuml
+left to right direction
+title DCDU-02 — Detalhe do UC07 Gerenciar plano de ação
+
+actor "Gestor" as GES
+actor "Colaborador" as COL
+actor "Tempo\n(agendador)" as TEMPO
+
+usecase "UC04 Dar feedback\nconstrutivo" as UC04C
+usecase "UC08 Conduzir rodada\nde avaliação" as UC08
+usecase "UC04 Dar novo feedback" as UC04N
+
+GES -[hidden]- COL
+rectangle "UC07 Gerenciar plano de ação" {
+  usecase "Criar plano de ação" as CRIAR
+  usecase "Editar ações" as EDITAR
+  usecase "Registrar check-in" as CHECK
+  usecase "Consultar plano" as CONS
+  usecase "Encerrar plano\n(melhorou / não melhorou)" as ENC
+  usecase "Enviar lembrete\nde check-in" as LEMB
+  usecase "Notificar participantes" as NOT
+}
+
+GES -- CRIAR
+GES -- EDITAR
+GES -- CHECK
+GES -- CONS
+GES -- ENC
+COL -- EDITAR
+COL -- CHECK
+COL -- CONS
+LEMB -- TEMPO
+CRIAR ..> UC04C : <<extend>>\n[construtivo]
+CRIAR ..> UC08 : <<extend>>\n[resultado da rodada]
+ENC <.. UC04N : <<extend>>\n[não melhorou]
+CRIAR ..> NOT : <<include>>
+LEMB ..> NOT : <<include>>
+
+legend right
+  Notação: UML 2.5.1 (casos de uso).
+  O gestor cria e encerra o plano; o colaborador
+  também edita as ações (RF13).
+  Fora da fronteira: casos de uso de outros UC.
+endlegend
+@enduml

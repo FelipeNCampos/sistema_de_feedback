@@ -1,0 +1,36 @@
+@startuml dpn-02-avaliacao-atual
+!include estilo.iuml
+title DPN-02 — Avaliação formal anual: processo atual, sem o sistema (AS-IS)
+
+|RH|
+start
+:Início do ciclo anual;
+:Enviar planilha de avaliação\npor e-mail;
+fork
+  |Gestor|
+  :Avaliar cada pessoa do time\nna planilha;
+fork again
+  |Colaborador|
+  :Fazer a autoavaliação e avaliar\n2 colegas na planilha;
+end fork
+|RH|
+repeat :Conferir as planilhas recebidas;
+  backward :Cobrar pendentes por\ne-mail e WhatsApp;
+repeat while (Todos responderam?) is (não) not (sim)
+note right: D06 — RH cobra uma a uma;\nninguém vê quem não respondeu
+:Consolidar as respostas à mão;
+note right: D07 — resultado demora meses e não\ncompara autoavaliação com os outros
+:Enviar o resultado ao gestor\n(meses depois);
+|Gestor|
+:Repassar o resultado\nao colaborador;
+|Colaborador|
+:Receber o resultado sem\ncomparação nem histórico;
+note right: D08 — sem histórico nem evolução;\no gestor não vê quem ficou sem feedback
+stop
+
+legend right
+  Notação: UML 2.5.1 (atividades), com partições por papel.
+  Redesenhado do BPMN do processo atual (Parte II).
+  Notas: dores D06 a D08.
+endlegend
+@enduml

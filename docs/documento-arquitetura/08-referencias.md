@@ -30,7 +30,7 @@ W3C. **Web Content Accessibility Guidelines (WCAG) 2.2**. W3C Recommendation, 5 
 
 <!-- Referências citadas na Seção 5.3 (PESSOA 5). Ao montar a lista final, intercalar em ordem alfabética com as das demais seções. -->
 
-ANTHROPIC. **Claude Code** (modelo Claude Opus 5.5). Assistente de IA para programação. 2026. Disponível em: https://claude.com/claude-code. Acesso em: 29 nov. 2026. Questão: Apêndice I, Seção I.5.
+ANTHROPIC. **Claude Code** (modelo Claude Opus 5.5). Assistente de IA para programação. 2026. Disponível em: https://claude.com/claude-code. Acesso em: 29 e 30 nov. 2026. Questão: Apêndice I, Seções I.3 e I.5.
 
 CHEN, P. P. The Entity-Relationship Model: Toward a Unified View of Data. **ACM Transactions on Database Systems**, v. 1, n. 1, p. 9-36, mar. 1976.
 

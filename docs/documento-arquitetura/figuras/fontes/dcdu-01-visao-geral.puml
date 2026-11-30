@@ -1,0 +1,55 @@
+@startuml dcdu-01-visao-geral
+!include estilo.iuml
+left to right direction
+title DCDU-01 — Casos de uso do Sistema de Feedback (visão geral)
+
+actor "Colaborador" as COL
+actor "Gestor" as GES
+actor "RH" as RH
+actor "Tempo\n(agendador)" as TEMPO
+
+rectangle "Sistema de Feedback" {
+  usecase "UC01 Fazer login" as UC01
+  usecase "UC04 Dar feedback\n(positivo ou construtivo)" as UC04
+  usecase "UC05 Consultar\n“Meu desenvolvimento”" as UC05
+  usecase "UC07 Gerenciar\nplano de ação" as UC07
+  usecase "UC09 Responder rodada de avaliação\n(inclui autoavaliação)" as UC09
+  usecase "UC06 Agendar conversa\nde feedback" as UC06
+  usecase "UC08 Conduzir rodada\nde avaliação" as UC08
+  usecase "UC10 Consultar\npainel “Meu time”" as UC10
+  usecase "UC03 Manter competências" as UC03
+  usecase "UC11 Consultar histórico\nde feedbacks" as UC11
+  usecase "UC02 Manter usuários\ne times" as UC02
+  usecase "Notificar participantes\n(na plataforma)" as NOT
+}
+
+GES -|> COL
+COL -- UC01
+COL -- UC04
+COL -- UC05
+COL -- UC07
+COL -- UC09
+GES -- UC06
+GES -- UC08
+GES -- UC10
+GES -- UC03
+GES -- UC11
+RH -- UC01
+RH -- UC02
+RH -- UC03
+RH -- UC11
+UC04 ..> NOT : <<include>>
+UC06 ..> NOT : <<include>>
+UC07 ..> NOT : <<include>>
+UC08 ..> NOT : <<include>>
+UC07 ..> UC04 : <<extend>>\n[construtivo]
+NOT -- TEMPO
+
+legend right
+  Notação: UML 2.5.1 (casos de uso).
+  O Gestor herda todos os casos de uso do Colaborador.
+  Tempo (agendador): ator que dispara lembretes
+  na data prevista (MEC12, CMP-B09).
+  Detalhe do UC07 no DCDU-02.
+endlegend
+@enduml

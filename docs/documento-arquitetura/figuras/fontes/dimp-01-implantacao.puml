@@ -1,0 +1,57 @@
+@startuml dimp-01-implantacao
+!include estilo.iuml
+left to right direction
+title DIMP-01 — Implantação do Sistema de Feedback em uma organização
+
+actor "Colaborador\n(SH01)" as COL
+actor "Gestor\n(SH02)" as GES
+actor "RH\n(SH03)" as RH
+actor "Operador de\ninfraestrutura\n(SH04)" as OPE
+
+node "Computador ou celular do usuário" <<device>> as DEV {
+  node "Navegador\n(Chrome, Firefox, Edge ou Safari)" <<executionEnvironment>> as NAV {
+    artifact "Front-end em execução\n(TypeScript compilado para JavaScript;\nCMP-F01 a CMP-F09)" as FE
+  }
+}
+
+node "Resolvedor de nomes\n(DNS)" <<device>> as DNS
+
+node "Servidor da organização\n(uma instalação e uma base por organização)" <<device>> as SRV {
+  node "Ambiente de contêineres\n(arquivo de composição versionado)" <<executionEnvironment>> as RT {
+    node "Contêiner do servidor web\n(Nginx)" <<executionEnvironment>> as WEB {
+      artifact "Arquivos estáticos do Front-end\n(HTML, CSS e JavaScript)" as EST
+      artifact "Certificado TLS" as CERT
+    }
+    node "Contêiner do servidor de aplicação\n(Java)" <<executionEnvironment>> as APP {
+      artifact "Back-end: monólito modular\n(CMP-B01 a CMP-B11,\ncom o Agendador)" as BE
+    }
+    node "Contêiner do SGBD relacional\n(produto a definir)" <<executionEnvironment>> as SGBD {
+      database "BD Feedback" as BD
+    }
+  }
+  artifact "Log técnico\n(saída do contêiner)" as LOG
+}
+
+node "Armazenamento de\ncópia de segurança\n(fora do servidor do SGBD)" <<device>> as BKP
+
+GES -|> COL
+COL -- DEV
+GES -- DEV
+RH -- DEV
+OPE -- SRV : instala, atualiza,\nmonitora e restaura\n(meio de acesso a definir)
+
+NAV -- DNS : consulta o nome
+NAV -- WEB : HTTPS (TLS 1.2 ou superior), porta 443;\nporta 80 só redireciona para HTTPS
+WEB -- APP : HTTP na rede interna,\nporta 8080
+APP -- SGBD : SQL na rede interna
+APP ..> LOG : grava
+SGBD ..> BKP : cópia diária\n(30 cópias)
+
+legend left
+  Notação: UML 2.5.1 (implantação).
+  «device»: nó físico ou virtual. «executionEnvironment»: software que executa artefatos.
+  Linha cheia entre nós: caminho de comunicação. Tracejado: dependência.
+  Só o servidor web é exposto à rede. O SGBD só é alcançado pelo servidor de aplicação.
+  Gestor herda as interações do Colaborador.
+endlegend
+@enduml

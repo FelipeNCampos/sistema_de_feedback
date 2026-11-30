@@ -1,0 +1,42 @@
+@startuml dpn-01-feedback-atual
+!include estilo.iuml
+title DPN-01 — Feedback do dia a dia: processo atual, sem o sistema (AS-IS)
+
+|Gestor|
+start
+:Observar uma situação;
+:Anotar o fato (caderno,\nplanilha ou memória);
+note right: D01 — fatos se perdem\naté a avaliação
+if (Vai dar feedback?) then (não)
+  :Fato esquecido;
+  stop
+else (sim)
+endif
+:Marcar a conversa por\nWhatsApp ou agenda;
+note right: D02 — conversa marcada por fora,\nsem lembrete; é adiada ou esquecida
+:Dar o feedback na conversa;
+note right: D03 — feedback genérico,\nsem fato concreto
+|Colaborador|
+:Ouvir o feedback\n(nada fica por escrito);
+|Gestor|
+if (Tipo do feedback?) then (positivo)
+  :Elogio dado, sem registro;
+  stop
+else (construtivo)
+endif
+:Combinar ações de boca;
+note right: D04 — ações sem prazo\nnem registro
+|Colaborador|
+:Tentar aplicar as ações sozinho;
+|Gestor|
+:Acompanhar quando lembrar;
+note right: D05 — sem check-ins; ninguém\nsabe se a pessoa melhorou
+:Resultado não registrado;
+stop
+
+legend right
+  Notação: UML 2.5.1 (atividades), com partições por papel.
+  Redesenhado do BPMN do processo atual (Parte II).
+  Notas: dores D01 a D05.
+endlegend
+@enduml
