@@ -1,0 +1,33 @@
+@startuml dseq-c10-resultado-rodada
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C10 — Acompanhar respostas e consultar resultado da rodada (UC08: RF18, RF19)
+actor "Gestor" as U
+participant "Telas de\nRodada" as TELA
+participant "Cliente\nde API" as API
+participant "Rodada de\nAvaliação" as RD
+database "BD Feedback" as BD
+
+U -> TELA : abre a rodada em andamento
+TELA -> API : aciona a operação
+API -> RD : GET /api/rodadas/{id}/situacao
+ref over RD, BD : DSEQ-C02 — gestor da rodada
+RD -> BD : SELECT AVALIACAO agrupada por avaliador\n(enviadas / total)
+RD --> API : 200 {respondeu[], naoRespondeu[]} (RN06)
+U -> TELA : abre o resultado de um participante
+TELA -> API : aciona a operação
+API -> RD : GET /api/rodadas/{id}/resultado?avaliado={idUsuario}
+ref over RD, BD : DSEQ-C02 — gestor da rodada, o próprio avaliado ou RH
+RD -> BD : SELECT RODADA (status, anonima_entre_pares)
+alt rodada ainda ABERTA
+  RD --> API : 409 "resultado disponível após o prazo"
+else ENCERRADA
+  RD -> BD : SELECT média de RESPOSTA_AVALIACAO por RODADA_COMPETENCIA,\nsó de AVALIACAO ENVIADA, separada em AUTO, GESTOR e PAR\n(agregação no SGBD, MEC13)
+  RD -> RD : montarResultado(): autoavaliação × média dos outros;\nem rodada anônima, PAR sem autor e só com 2 ou mais pares (RNF24)
+  RD --> API : 200 {competências, auto, mediaOutros, gestor}
+  API --> TELA : comparação por competência
+  opt gestor decide agir
+    TELA --> U : dar feedback (DSEQ-C03) ou criar plano (DSEQ-C06)\ncom id_rodada_origem
+  end
+end
+@enduml

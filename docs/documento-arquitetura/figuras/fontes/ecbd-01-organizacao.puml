@@ -1,0 +1,80 @@
+@startuml ecbd-01-organizacao
+!include estilo.iuml
+!include er-comum.iuml
+title ECBD-01 — MER: organização e catálogo de competências
+
+entity "USUARIO" as USUARIO {
+  * id : identificador <<PK>>
+  --
+  * nome : texto
+  * email : texto <<UQ>>
+  * perfil : {COLABORADOR, GESTOR, RH}
+  * id_cargo : identificador <<FK>>
+    id_time : identificador <<FK>>
+  * ativo : lógico
+    desativado_em : data-hora
+    anonimizado_em : data-hora
+    ciencia_finalidade_em : data-hora
+}
+entity "CREDENCIAL" as CREDENCIAL {
+  * id_usuario : identificador <<PK, FK>>
+  --
+  * verificador_senha : texto
+  * parametros_derivacao : texto
+  * tentativas_falhas : inteiro
+    bloqueada_ate : data-hora
+  * alterada_em : data-hora
+}
+entity "TIME" as TIME {
+  * id : identificador <<PK>>
+  --
+  * nome : texto <<UQ>>
+    id_gestor : identificador <<FK>>
+  * ativo : lógico
+}
+entity "CARGO" as CARGO {
+  * id : identificador <<PK>>
+  --
+  * nome : texto <<UQ>>
+  * ativo : lógico
+}
+entity "COMPETENCIA" as COMPETENCIA {
+  * id : identificador <<PK>>
+  --
+  * nome : texto <<UQ>>
+    descricao : texto
+    indicador_sugerido : texto
+  * ativo : lógico
+}
+entity "COMPETENCIA_CARGO" as CC {
+  * id_competencia : identificador <<PK, FK>>
+  * id_cargo : identificador <<PK, FK>>
+  --
+  * ativo : lógico
+}
+entity "COMPETENCIA_ESPECIFICA" as CE {
+  * id : identificador <<PK>>
+  --
+  * id_colaborador : identificador <<FK>>
+  * id_competencia : identificador <<FK>>
+  * id_gestor : identificador <<FK>>
+  * ativo : lógico
+}
+
+USUARIO ||--o| CREDENCIAL : autentica-se por
+TIME |o--o{ USUARIO : lota
+USUARIO |o--o{ TIME : gerencia
+CARGO ||--o{ USUARIO : ocupado por
+CARGO ||--o{ CC : exige
+COMPETENCIA ||--o{ CC : fixa em
+COMPETENCIA ||--o{ CE : atribuída como
+USUARIO ||--o{ CE : desenvolve
+USUARIO ||--o{ CE : atribui (gestor)
+
+legend right
+  Notação: MER com cardinalidade "pé de galinha" (Martin).
+  || exatamente um; |o zero ou um; o{ zero ou muitos.
+  * atributo obrigatório. PK chave primária; FK chave estrangeira; UQ único.
+  Campos comuns criado_em e atualizado_em: ver DDC (5.3.3).
+endlegend
+@enduml

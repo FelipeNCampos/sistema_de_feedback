@@ -1,0 +1,42 @@
+@startuml dcmp-01-front-end
+!include estilo.iuml
+title DCMP-01 — Componentes do pacote Front-end (navegador)
+left to right direction
+
+package "Front-end «executado no navegador»" {
+  component "Shell da SPA\n(rotas, menu por perfil)" as SHELL
+  component "Telas de Autenticação\n(UC01)" as T_AUT
+  component "Telas de Feedback\n(UC04, UC06)" as T_FB
+  component "Telas de Plano de Ação\n(UC07)" as T_PL
+  component "Telas de Rodada\n(UC08, UC09)" as T_RD
+  component "Telas de Acompanhamento\n(UC05, UC10, UC11)" as T_AC
+  component "Telas de Cadastro — RH\n(UC02, UC03)" as T_CAD
+  component "Central de Notificações\n(consulta a cada 60 s)" as NOTIF
+  component "Cliente de API\n(cookie de sessão, token anti-CSRF)" as API
+}
+
+interface "API HTTP/JSON\n/api/*" as IAPI
+
+SHELL --> T_AUT : abre
+SHELL --> T_FB : abre
+SHELL --> T_PL : abre
+SHELL --> T_RD : abre
+SHELL --> T_AC : abre
+SHELL --> T_CAD : abre
+SHELL --> NOTIF : exibe
+T_AUT ..> API : «use»
+T_FB ..> API : «use»
+T_PL ..> API : «use»
+T_RD ..> API : «use»
+T_AC ..> API : «use»
+T_CAD ..> API : «use»
+NOTIF ..> API : «use»
+API --( IAPI : HTTPS (mesma origem)
+
+legend right
+  Notação: UML 2.5.1 (componentes).
+  Seta sólida: navegação entre telas.
+  Seta tracejada «use»: dependência de uso.
+  Semicírculo: interface exigida (fornecida pelo Back-end, DCMP-02 e DCMP-03).
+endlegend
+@enduml

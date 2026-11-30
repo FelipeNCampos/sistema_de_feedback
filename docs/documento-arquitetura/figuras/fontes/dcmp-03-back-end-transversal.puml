@@ -1,0 +1,59 @@
+@startuml dcmp-03-back-end-transversal
+!include estilo.iuml
+title DCMP-03 — Serviços transversais do pacote Back-end (servidor de aplicação)
+
+interface "API HTTP/JSON /api/*\n(exigida pelo Cliente de API, DCMP-01)" as IAPI
+
+package "Back-end «servidor de aplicação» — serviços transversais" {
+  component "Autenticação e Sessão\n(UC01; MEC05, MEC06)" as AUT
+  component "Autorização\n(RN04; MEC07)" as AUTZ
+  component "Notificação\n(RF09; MEC12)" as NOT
+  component "Auditoria\n(RNF04; MEC09)" as AUD
+  component "Agendador\n(a cada 5 min e mensal;\nMEC12, MEC18)" as AG
+  component "Registro técnico\n(MEC16)" as LOG
+  interface "IAutenticacao" as IAUT
+  interface "IAutorizacao" as IAUTZ
+  interface "INotificacao" as INOT
+  interface "IAuditoria" as IAUD
+}
+
+package "Back-end — módulos de negócio (DCMP-02)" {
+  interface "ILembrete\n(Feedback, Plano de Ação, Rodada)" as ILEM
+  interface "IRetencao\n(Cadastros)" as IRET
+}
+
+package "Banco de dados" {
+  database "BD Feedback" as BD
+}
+artifact "Log técnico\n(saída do contêiner)" as OUT
+
+IAPI -down- AUT : /api/sessao
+IAPI -down- NOT : /api/notificacoes
+AUT -down- IAUT
+AUTZ -down- IAUTZ
+NOT -down- INOT
+AUD -down- IAUD
+
+AUTZ -left-( IAUT : sessão e conta\nda requisição
+AUT .down.> IAUD : login, logout,\nbloqueio
+NOT -left-( IAUTZ : sessão do\ndestinatário
+AG -down-( ILEM : lembretes
+AG -down-( IRET : anonimização
+AG .down.> IAUD
+
+AUT .down.> BD : SQL
+AUTZ .down.> BD : SQL (escopo RN04)
+NOT .down.> BD : SQL
+AUD .down.> BD : SQL (somente inclusão)
+LOG .down.> OUT : rota, status, tempo,\nid da requisição
+
+legend right
+  Notação: UML 2.5.1 (componentes).
+  Círculo ligado ao componente: interface fornecida.
+  Semicírculo: interface exigida. Tracejado: dependência de uso.
+  IAutorizacao, IAuditoria, INotificacao e IAutenticacao
+  também são exigidas pelos componentes de negócio (DCMP-02).
+  Registro técnico é usado por todos os componentes e nunca
+  grava corpo, senha, cookie ou texto de feedback.
+endlegend
+@enduml

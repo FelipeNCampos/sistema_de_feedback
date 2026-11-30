@@ -1,0 +1,34 @@
+@startuml dseq-c05-agendar-conversa
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C05 — Agendar conversa de feedback (UC06)
+actor "Gestor" as U
+participant "Telas de\nFeedback" as TELA
+participant "Cliente\nde API" as API
+participant "Feedback" as FB
+participant "Cadastros" as CAD
+participant "Notificação" as NOT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TELA : informa com quem, data, hora\ne assunto (opcional)
+TELA -> API : agendar(dados)
+API -> FB : POST /api/conversas {id_participante,\ndata_hora, assunto, id_feedback?}
+ref over FB, BD : DSEQ-C02 — perfil Gestor; participante do time gerido
+FB -> CAD : obterUsuarioAtivo(id_participante)
+CAD -> BD : SELECT USUARIO
+CAD --> FB : participante
+alt participante inativo ou data_hora no passado
+  FB --> API : 422 {campo, motivo}
+else válido
+  group transação
+    FB -> BD : INSERT CONVERSA_AGENDADA
+    FB -> NOT : notificar(participante, CONVERSA_AGENDADA, conversa)
+    NOT -> BD : INSERT NOTIFICACAO
+    FB -> AUD : registrar(CRIAR, CONVERSA_AGENDADA, id)
+    AUD -> BD : INSERT EVENTO_AUDITORIA
+  end
+  FB --> API : 201
+  API --> TELA : conversa agendada; lembretes\n24 h e 1 h antes (DSEQ-C13)
+end
+@enduml

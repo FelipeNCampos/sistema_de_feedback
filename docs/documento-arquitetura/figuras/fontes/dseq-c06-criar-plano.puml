@@ -1,0 +1,40 @@
+@startuml dseq-c06-criar-plano
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C06 — Criar plano de ação a partir de feedback construtivo (UC07, extensão do UC04)
+actor "Gestor" as U
+participant "Telas de\nPlano de Ação" as TELA
+participant "Cliente\nde API" as API
+participant "Plano de Ação" as PL
+participant "Feedback" as FB
+participant "Cadastros" as CAD
+participant "Notificação" as NOT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TELA : preenche pessoa, objetivo, indicador,\nações, data final e datas de check-in
+TELA -> API : criarPlano(dados)
+API -> PL : POST /api/planos {id_colaborador, objetivo, indicador,\nacoes[], data_final, datas_checkin[], id_feedback_origem}
+ref over PL, BD : DSEQ-C02 — perfil Gestor; colaborador do time gerido
+PL -> FB : obterFeedback(id_feedback_origem)
+FB -> BD : SELECT FEEDBACK
+FB --> PL : feedback
+PL -> CAD : obterUsuarioAtivo(id_colaborador)
+CAD -> BD : SELECT USUARIO
+CAD --> PL : colaborador
+alt feedback não é CONSTRUTIVO, receptor ≠ colaborador,\nobjetivo vazio ou datas fora de ordem
+  PL --> API : 422 {campo, motivo}
+else válido
+  group transação
+    PL -> BD : INSERT PLANO_ACAO (status EM_ANDAMENTO)
+    PL -> BD : INSERT ACAO_PLANO (uma por ação)
+    PL -> BD : INSERT CHECKIN_PREVISTO (uma por data)
+    PL -> NOT : notificar(colaborador, PLANO_CRIADO, plano)
+    NOT -> BD : INSERT NOTIFICACAO
+    PL -> AUD : registrar(CRIAR, PLANO_ACAO, id)
+    AUD -> BD : INSERT EVENTO_AUDITORIA
+  end
+  PL --> API : 201 {id}
+  API --> TELA : abre o plano criado
+end
+@enduml

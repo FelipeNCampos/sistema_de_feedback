@@ -1,0 +1,19 @@
+' Estilo comum das figuras da Seção 5.3 (PESSOA 5).
+' Mesma fonte, mesmo tamanho e mesma paleta em todos os diagramas.
+skinparam dpi 150
+skinparam monochrome true
+skinparam shadowing false
+skinparam defaultFontName "DejaVu Sans"
+skinparam defaultFontSize 12
+skinparam roundCorner 4
+skinparam ArrowFontSize 11
+skinparam NoteFontSize 11
+skinparam NoteBackgroundColor #FFFFFF
+skinparam TitleFontSize 14
+skinparam LegendFontSize 11
+skinparam ComponentStyle uml2
+skinparam PackageStyle rectangle
+skinparam SequenceMessageAlign left
+skinparam SequenceReferenceBackgroundColor #FFFFFF
+skinparam SequenceGroupBodyBackgroundColor #FFFFFF
+skinparam BoxPadding 6

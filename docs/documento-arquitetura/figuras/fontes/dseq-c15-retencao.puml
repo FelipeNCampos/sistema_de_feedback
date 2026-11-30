@@ -1,0 +1,27 @@
+@startuml dseq-c15-retencao
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C15 — Retenção e anonimização de usuários desativados (Agendador, MEC18)
+actor "Tempo" as T
+participant "Agendador" as AG
+participant "Cadastros" as CAD
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+T -> AG : disparo mensal
+AG -> CAD : anonimizarExpirados(limite = agora − 5 anos)
+CAD -> BD : SELECT USUARIO com ativo = falso,\ndesativado_em < limite e anonimizado_em vazio
+loop para cada usuário encontrado
+  group transação
+    CAD -> BD : UPDATE USUARIO (nome e e-mail trocados por\npseudônimo irreversível; anonimizado_em = agora)
+    CAD -> BD : UPDATE CREDENCIAL (verificador_senha descartado)
+    CAD -> AUD : registrar(ANONIMIZAR, USUARIO, id) sem ator
+    AUD -> BD : INSERT EVENTO_AUDITORIA
+  end
+end
+CAD --> AG : quantidade anonimizada
+note over BD
+  FEEDBACK, COMENTARIO e RESPOSTA_AVALIACAO são mantidos (RN02):
+  continuam ligados ao id, que deixa de identificar a pessoa.
+end note
+@enduml

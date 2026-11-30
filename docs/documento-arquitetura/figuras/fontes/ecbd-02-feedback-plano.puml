@@ -1,0 +1,104 @@
+@startuml ecbd-02-feedback-plano
+!include estilo.iuml
+!include er-comum.iuml
+title ECBD-02 — MER: feedback, conversa agendada e plano de ação
+
+entity "USUARIO" as USUARIO <<ECBD-01>> {
+  * id : identificador <<PK>>
+}
+entity "COMPETENCIA" as COMPETENCIA <<ECBD-01>> {
+  * id : identificador <<PK>>
+}
+entity "RODADA" as RODADA <<ECBD-03>> {
+  * id : identificador <<PK>>
+}
+entity "FEEDBACK" as FEEDBACK <<somente inclusão>> {
+  * id : identificador <<PK>>
+  --
+  * id_emissor : identificador <<FK>>
+  * id_receptor : identificador <<FK>>
+  * tipo : {POSITIVO, CONSTRUTIVO}
+  * fato : texto
+    texto : texto
+    id_competencia : identificador <<FK>>
+    id_rodada_origem : identificador <<FK>>
+  * criado_em : data-hora
+}
+entity "COMENTARIO" as COMENTARIO <<somente inclusão>> {
+  * id : identificador <<PK>>
+  --
+  * id_feedback : identificador <<FK>>
+  * id_autor : identificador <<FK>>
+  * texto : texto
+  * criado_em : data-hora
+}
+entity "CONVERSA_AGENDADA" as CONVERSA {
+  * id : identificador <<PK>>
+  --
+  * id_gestor : identificador <<FK>>
+  * id_participante : identificador <<FK>>
+    id_feedback : identificador <<FK>>
+  * data_hora : data-hora
+    assunto : texto
+}
+entity "PLANO_ACAO" as PLANO {
+  * id : identificador <<PK>>
+  --
+  * id_colaborador : identificador <<FK>>
+  * id_gestor : identificador <<FK>>
+  * objetivo : texto
+    indicador : texto
+  * data_final : data
+  * status : {EM_ANDAMENTO, ENCERRADO}
+    resultado : {MELHOROU, NAO_MELHOROU}
+    encerrado_em : data-hora
+    id_feedback_origem : identificador <<FK>>
+    id_rodada_origem : identificador <<FK>>
+}
+entity "ACAO_PLANO" as ACAO {
+  * id : identificador <<PK>>
+  --
+  * id_plano : identificador <<FK>>
+  * descricao : texto
+    id_responsavel : identificador <<FK>>
+  * concluida : lógico
+  * ativo : lógico
+}
+entity "CHECKIN_PREVISTO" as CHKP {
+  * id : identificador <<PK>>
+  --
+  * id_plano : identificador <<FK>>
+  * data_prevista : data
+}
+entity "REGISTRO_CHECKIN" as CHKR <<somente inclusão>> {
+  * id : identificador <<PK>>
+  --
+  * id_checkin_previsto : identificador <<FK>>
+  * id_autor : identificador <<FK>>
+  * comentario : texto
+  * criado_em : data-hora
+}
+
+USUARIO ||--o{ FEEDBACK : emite / recebe
+COMPETENCIA |o--o{ FEEDBACK : classifica
+RODADA |o--o{ FEEDBACK : origina
+FEEDBACK ||--o{ COMENTARIO : recebe
+USUARIO ||--o{ COMENTARIO : escreve
+USUARIO ||--o{ CONVERSA : agenda / participa
+FEEDBACK |o--o{ CONVERSA : motiva
+FEEDBACK |o--o{ PLANO : origina
+RODADA |o--o{ PLANO : origina
+USUARIO ||--o{ PLANO : desenvolve / conduz
+PLANO ||--o{ ACAO : contém
+PLANO ||--o{ CHKP : prevê
+CHKP ||--o{ CHKR : registra
+USUARIO ||--o{ CHKR : escreve
+
+legend right
+  Notação: MER "pé de galinha". * obrigatório; PK, FK, UQ como no ECBD-01.
+  «ECBD-0n»: entidade definida em outro recorte, mostrada só pela chave.
+  «somente inclusão»: sem alteração nem exclusão depois de gravado (MEC08).
+  Os rótulos "a / b" resumem dois relacionamentos com USUARIO,
+  um por FK (por exemplo, id_emissor e id_receptor).
+endlegend
+@enduml

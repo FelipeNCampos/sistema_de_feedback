@@ -1,0 +1,48 @@
+@startuml dseq-c07-checkin-encerrar
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C07 — Editar ações, registrar check-in e encerrar plano (UC07)
+actor "Colaborador\nou Gestor" as U
+participant "Telas de\nPlano de Ação" as TELA
+participant "Cliente\nde API" as API
+participant "Plano de Ação" as PL
+participant "Notificação" as NOT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TELA : marca ação como feita ou acrescenta ação (RF13)
+TELA -> API : aciona a operação
+API -> PL : PATCH /api/planos/{id}/acoes/{idAcao} {concluida}
+ref over PL, BD : DSEQ-C02 — colaborador ou gestor do plano
+PL -> BD : UPDATE ACAO_PLANO
+PL -> AUD : registrar(ALTERAR, ACAO_PLANO, id)
+AUD -> BD : INSERT EVENTO_AUDITORIA
+PL --> API : 200
+U -> TELA : escreve o comentário do check-in (RF14)
+TELA -> API : aciona a operação
+API -> PL : POST /api/planos/{id}/checkins {id_checkin_previsto, comentario}
+ref over PL, BD : DSEQ-C02 — colaborador ou gestor do plano
+alt plano ENCERRADO ou data prevista ainda não chegou
+  PL --> API : 422
+else
+  PL -> BD : INSERT REGISTRO_CHECKIN
+  PL -> AUD : registrar(CRIAR, REGISTRO_CHECKIN, id)
+  AUD -> BD : INSERT EVENTO_AUDITORIA
+  PL --> API : 201
+end
+U -> TELA : gestor escolhe "melhorou" ou "não melhorou" (RF15)
+TELA -> API : aciona a operação
+API -> PL : POST /api/planos/{id}/encerramento {resultado}
+ref over PL, BD : DSEQ-C02 — perfil Gestor; gestor do plano
+group transação
+  PL -> BD : UPDATE PLANO_ACAO (status ENCERRADO,\nresultado, encerrado_em)
+  PL -> NOT : notificar(colaborador, PLANO_ENCERRADO, plano)
+  NOT -> BD : INSERT NOTIFICACAO
+  PL -> AUD : registrar(ENCERRAR, PLANO_ACAO, id)
+  AUD -> BD : INSERT EVENTO_AUDITORIA
+end
+PL --> API : 200 {resultado}
+opt resultado = NAO_MELHOROU
+  TELA --> U : sugere dar novo feedback (DSEQ-C03)
+end
+@enduml

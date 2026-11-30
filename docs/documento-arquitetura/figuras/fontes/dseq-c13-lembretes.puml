@@ -1,0 +1,39 @@
+@startuml dseq-c13-lembretes
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C13 — Gerar lembretes e encerrar rodadas vencidas (Agendador, MEC12)
+actor "Tempo" as T
+participant "Agendador" as AG
+participant "Feedback" as FB
+participant "Plano de Ação" as PL
+participant "Rodada de\nAvaliação" as RD
+participant "Notificação" as NOT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+loop a cada 5 minutos
+  T -> AG : disparo
+  AG -> FB : gerarLembretes(agora)
+  FB -> BD : SELECT CONVERSA_AGENDADA com data_hora\nem até 24 h ou em até 1 h
+  FB -> NOT : notificar(gestor e participante, LEMBRETE_CONVERSA,\nchave_envio = conversa + janela)
+  NOT -> BD : INSERT NOTIFICACAO (chave_envio única:\nrepetição é ignorada)
+  AG -> PL : gerarLembretes(agora)
+  PL -> BD : SELECT CHECKIN_PREVISTO de hoje\nem PLANO_ACAO EM_ANDAMENTO
+  PL -> NOT : notificar(gestor e colaborador, LEMBRETE_CHECKIN)
+  NOT -> BD : INSERT NOTIFICACAO
+  AG -> RD : gerarLembretes(agora)
+  RD -> BD : SELECT RODADA ABERTA com prazo hoje\ne AVALIACAO não ENVIADA
+  RD -> NOT : notificar(avaliadores pendentes, PRAZO_RODADA)
+  NOT -> BD : INSERT NOTIFICACAO
+  RD -> BD : SELECT RODADA ABERTA com prazo vencido
+  opt há rodada vencida
+    group transação por rodada
+      RD -> BD : UPDATE RODADA (status ENCERRADA, encerrada_em)
+      RD -> NOT : notificar(gestor e participantes, RESULTADO_RODADA)
+      NOT -> BD : INSERT NOTIFICACAO
+      RD -> AUD : registrar(ENCERRAR, RODADA, id) sem ator
+      AUD -> BD : INSERT EVENTO_AUDITORIA
+    end
+  end
+end
+@enduml

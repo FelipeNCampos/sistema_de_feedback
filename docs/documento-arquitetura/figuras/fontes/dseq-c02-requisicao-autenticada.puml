@@ -1,0 +1,36 @@
+@startuml dseq-c02-requisicao-autenticada
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C02 — Processar requisição autenticada (fragmento comum a toda operação da API)
+participant "Cliente\nde API" as API
+participant "Componente de negócio\n(qualquer do DCMP-02)\nou Notificação" as NEG
+participant "Autorização" as AUTZ
+participant "Autenticação\ne Sessão" as AUT
+participant "Registro\ntécnico" as LOG
+database "BD Feedback" as BD
+
+API -> NEG : método /api/... (cookie de sessão;\nX-CSRF-Token em POST, PUT, PATCH)
+NEG -> AUTZ : autorizar(idSessao, tokenCsrf, ação, alvo)
+AUTZ -> AUT : validarSessao(idSessao, tokenCsrf, método)
+AUT -> BD : SELECT SESSAO, USUARIO (perfil, ativo)
+alt sessão ausente, expirada (30 min sem uso ou 8 h) ou conta inativa
+  AUT -> BD : DELETE SESSAO
+  AUT --> AUTZ : não autenticado
+  AUTZ --> NEG : 401
+else token anti-CSRF ausente ou diferente
+  AUT --> AUTZ : origem não confirmada
+  AUTZ --> NEG : 403
+else sessão válida
+  AUT -> BD : UPDATE SESSAO (ultimo_acesso_em)
+  AUT --> AUTZ : contexto {idUsuario, perfil}
+  AUTZ -> BD : SELECT TIME, vínculo do alvo\n(receptor, emissor, gestor do time)
+  alt perfil sem a ação ou alvo fora do escopo RN04
+    AUTZ --> NEG : 403 (sem o conteúdo do registro)
+  else permitido
+    AUTZ --> NEG : contexto autorizado
+    note over NEG : executa a operação\n(continua no DSEQ que referencia este)
+  end
+end
+NEG -> LOG : registrar(rota, status, tempo, idRequisicao)
+NEG --> API : resposta HTTP
+@enduml
