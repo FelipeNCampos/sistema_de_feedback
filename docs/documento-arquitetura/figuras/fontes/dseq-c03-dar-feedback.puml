@@ -1,0 +1,40 @@
+@startuml dseq-c03-dar-feedback
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C03 — Dar feedback (UC04)
+actor "Emissor\n(Colaborador ou Gestor)" as U
+participant "Telas de\nFeedback" as TELA
+participant "Cliente\nde API" as API
+participant "Feedback" as FB
+participant "Cadastros" as CAD
+participant "Notificação" as NOT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TELA : preenche receptor, tipo, fato,\ntexto e competência (opcional)
+TELA --> U : roteiro do tipo (RF07) e\nconfirmação com o resumo (MEC17)
+U -> TELA : confirma o envio
+TELA -> API : enviarFeedback(dados)
+API -> FB : POST /api/feedbacks {id_receptor, tipo,\nfato, texto, id_competencia}
+ref over FB, BD : DSEQ-C02 — ação "feedback.criar" (Colaborador, Gestor)
+FB -> CAD : obterUsuarioAtivo(id_receptor)
+CAD -> BD : SELECT USUARIO
+CAD --> FB : receptor
+alt receptor inativo, fato vazio (RN01) ou tipo inválido
+  FB --> API : 422 {campo, motivo}
+  API --> TELA : erro no campo, texto preservado
+else entrada válida
+  group transação
+    FB -> BD : INSERT FEEDBACK (id_emissor = usuário da sessão,\ncriado_em = relógio do servidor)
+    FB -> NOT : notificar(receptor, NOVO_FEEDBACK, feedback)
+    NOT -> BD : INSERT NOTIFICACAO
+    FB -> AUD : registrar(CRIAR, FEEDBACK, id)
+    AUD -> BD : INSERT EVENTO_AUDITORIA
+  end
+  FB --> API : 201 {id, tipo}
+  API --> TELA : feedback gravado
+  opt tipo = CONSTRUTIVO (RF10)
+    TELA --> U : oferece "Criar plano de ação" (DSEQ-C06)
+  end
+end
+@enduml

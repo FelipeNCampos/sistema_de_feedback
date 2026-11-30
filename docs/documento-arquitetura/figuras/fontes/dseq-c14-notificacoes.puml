@@ -1,0 +1,29 @@
+@startuml dseq-c14-notificacoes
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C14 — Consultar e abrir notificações na plataforma (RF09, MEC12)
+actor "Usuário" as U
+participant "Shell\nda SPA" as SHELL
+participant "Central de\nNotificações" as CN
+participant "Cliente\nde API" as API
+participant "Notificação" as NOT
+database "BD Feedback" as BD
+
+loop ao trocar de tela e a cada 60 s
+  CN -> API : buscarNaoLidas()
+  API -> NOT : GET /api/notificacoes?nao_lidas=true
+  ref over NOT, BD : DSEQ-C02 — só as do próprio usuário
+  NOT -> BD : SELECT NOTIFICACAO (id_destinatario = usuário,\nlida_em vazio), mais recentes primeiro
+  NOT --> API : 200 {itens, total}
+  API --> CN : avisos
+  CN --> U : contador no sino
+end
+U -> CN : abre um aviso
+CN -> API : marcarLida(id)
+API -> NOT : PATCH /api/notificacoes/{id} {lida: true}
+ref over NOT, BD : DSEQ-C02 — destinatário do aviso
+NOT -> BD : UPDATE NOTIFICACAO (lida_em)
+NOT --> API : 200 {entidade_ref, id_ref}
+CN -> SHELL : navegar(entidade_ref, id_ref)
+SHELL --> U : tela do registro (feedback, plano,\nrodada ou conversa)
+@enduml

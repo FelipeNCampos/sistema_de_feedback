@@ -1,0 +1,32 @@
+@startuml dseq-c01-login
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C01 — Fazer login (UC01)
+actor "Usuário" as U
+participant "Telas de\nAutenticação" as TELA
+participant "Cliente\nde API" as API
+participant "Autenticação\ne Sessão" as AUT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TELA : informa e-mail e senha
+TELA -> API : entrar(email, senha)
+API -> AUT : POST /api/sessao {email, senha}
+AUT -> BD : SELECT USUARIO, CREDENCIAL\npelo e-mail normalizado
+alt conta inexistente, inativa ou bloqueada (bloqueada_ate > agora)
+  AUT --> API : 401 "e-mail ou senha inválidos"
+else senha confere (Argon2id, MEC05)
+  AUT -> BD : UPDATE CREDENCIAL\n(tentativas_falhas = 0)
+  AUT -> BD : INSERT SESSAO (id aleatório,\ntoken_csrf, expira_em = agora + 8 h)
+  AUT -> AUD : registrar(LOGIN, USUARIO, id)
+  AUD -> BD : INSERT EVENTO_AUDITORIA
+  AUT --> API : 200 {perfil, token_csrf} + Set-Cookie\n(HttpOnly; Secure; SameSite=Lax)
+  API --> TELA : perfil
+  TELA --> U : painel inicial do perfil
+else senha não confere
+  AUT -> BD : UPDATE CREDENCIAL (tentativas_falhas + 1;\nna 5ª, bloqueada_ate = agora + 15 min)
+  AUT -> AUD : registrar(FALHA_LOGIN ou BLOQUEIO)
+  AUD -> BD : INSERT EVENTO_AUDITORIA
+  AUT --> API : 401 "e-mail ou senha inválidos"
+end
+@enduml

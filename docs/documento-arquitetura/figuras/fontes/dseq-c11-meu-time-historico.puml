@@ -1,0 +1,26 @@
+@startuml dseq-c11-meu-time-historico
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C11 — Consultar "Meu time" e histórico de feedbacks (UC10, UC11)
+actor "Gestor ou RH" as U
+participant "Telas de\nAcompanhamento" as TELA
+participant "Cliente\nde API" as API
+participant "Acompanhamento" as AC
+database "BD Feedback" as BD
+
+U -> TELA : gestor abre "Meu time"
+TELA -> API : aciona a operação
+API -> AC : GET /api/paineis/meu-time
+ref over AC, BD : DSEQ-C02 — perfil Gestor; filtro = times geridos
+AC -> BD : SELECT agregado: USUARIO do time × último FEEDBACK recebido\n(sem feedback há 6 meses), PLANO_ACAO ativos e atrasados,\nRODADA em andamento
+AC --> API : 200 {pessoas, semFeedback6m, planosAtrasados, rodadas}
+API --> TELA : painel
+U -> TELA : abre o histórico de um colaborador\ncom filtros de período, tipo e competência
+TELA -> API : aciona a operação
+API -> AC : GET /api/historico?colaborador={id}&periodo=&tipo=\n&competencia=&pagina=1&tamanho=50
+ref over AC, BD : DSEQ-C02 — gestor: só o seu time; RH: toda a organização
+AC -> BD : SELECT FEEDBACK paginado, pelos índices\nde receptor, data, tipo e competência
+AC -> BD : SELECT média de RESPOSTA_AVALIACAO por rodada encerrada,\nagrupada por RODADA_COMPETENCIA.id_competencia_origem
+AC --> API : 200 {itens, total, serieEvolucao}
+API --> TELA : lista paginada e gráfico de evolução
+@enduml

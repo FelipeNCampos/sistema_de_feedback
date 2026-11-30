@@ -1,0 +1,66 @@
+@startuml dcmp-02-back-end-negocio
+!include estilo.iuml
+skinparam nodesep 35
+skinparam ranksep 70
+title DCMP-02 — Componentes de negócio do pacote Back-end (servidor de aplicação)
+
+interface "API HTTP/JSON /api/*\n(exigida pelo Cliente de API, DCMP-01)" as IAPI
+
+package "Back-end «servidor de aplicação» — módulos de negócio" as NEG {
+  component "Cadastros\n(UC02, UC03)\n/api/usuarios, /api/times,\n/api/competencias" as CAD
+  component "Feedback\n(UC04, UC06; comentários)\n/api/feedbacks, /api/conversas" as FB
+  component "Plano de Ação\n(UC07)\n/api/planos" as PL
+  component "Rodada de Avaliação\n(UC08, UC09)\n/api/rodadas" as RD
+  component "Acompanhamento\n(UC05, UC10, UC11)\n/api/paineis, /api/historico" as AC
+  interface "ICadastros" as ICAD
+  interface "IFeedback" as IFB
+  interface "ILembrete" as ILEM
+  interface "IRetencao" as IRET
+}
+
+package "Back-end — serviços transversais (DCMP-03)" as TRANSV {
+  interface "IAutorizacao   " as IAUTZ
+  interface "IAuditoria" as IAUD
+  interface "INotificacao" as INOT
+  interface "IAutenticacao" as IAUT
+}
+
+package "Banco de dados" as PBD {
+  database "BD Feedback\n(ECBD-01 a ECBD-04)" as BD
+}
+
+IAPI -down- CAD
+IAPI -down- FB
+IAPI -down- PL
+IAPI -down- RD
+IAPI -down- AC
+
+CAD -down- ICAD
+CAD -down- IRET
+FB -down- IFB
+FB -down- ILEM
+PL -down- ILEM
+RD -down- ILEM
+
+FB -down-( ICAD
+PL -down-( ICAD
+PL -down-( IFB
+RD -down-( ICAD
+RD -down-( IFB
+
+NEG .down.> TRANSV : «use»
+NEG .down.> PBD : «use» SQL
+
+legend right
+  Notação: UML 2.5.1 (componentes).
+  Círculo ligado ao componente: interface fornecida.
+  Semicírculo: interface exigida. Tracejado: dependência de uso.
+  Todos os componentes de negócio usam IAutorizacao em toda operação
+  e o BD Feedback por SQL; os que gravam usam IAuditoria; Feedback,
+  Plano de Ação e Rodada usam INotificacao; Cadastros usa IAutenticacao
+  para encerrar as sessões de quem é desativado.
+  ILembrete e IRetencao são chamadas pelo Agendador (DCMP-03).
+  Acompanhamento só lê, com consultas agregadas e paginadas (MEC13).
+  Cada componente tem as camadas do MEC02, detalhadas no DCla (5.4).
+endlegend
+@enduml

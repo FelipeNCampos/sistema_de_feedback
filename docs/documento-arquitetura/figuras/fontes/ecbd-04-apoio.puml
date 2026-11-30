@@ -1,0 +1,55 @@
+@startuml ecbd-04-apoio
+!include estilo.iuml
+!include er-comum.iuml
+title ECBD-04 — MER: notificação, auditoria e sessão (apoio operacional)
+
+entity "USUARIO" as USUARIO <<ECBD-01>> {
+  * id : identificador <<PK>>
+}
+entity "NOTIFICACAO" as NOT {
+  * id : identificador <<PK>>
+  --
+  * id_destinatario : identificador <<FK>>
+  * tipo : enumeração (10 valores, ver DDC)
+  * mensagem : texto
+  * entidade_ref : texto
+  * id_ref : identificador
+  * chave_envio : texto <<UQ>>
+  * criada_em : data-hora
+    lida_em : data-hora
+}
+entity "EVENTO_AUDITORIA" as AUD <<somente inclusão>> {
+  * id : identificador <<PK>>
+  --
+    id_ator : identificador <<FK>>
+  * operacao : texto
+  * entidade : texto
+  * id_alvo : identificador
+    id_requisicao : texto
+  * ocorrido_em : data-hora
+    metadados : estrutura chave-valor
+}
+entity "SESSAO" as SES <<mecanismo de execução>> {
+  * id : texto <<PK>>
+  --
+  * id_usuario : identificador <<FK>>
+  * token_csrf : texto
+  * criada_em : data-hora
+  * ultimo_acesso_em : data-hora
+  * expira_em : data-hora
+}
+
+USUARIO ||--o{ NOT : recebe
+USUARIO |o--o{ AUD : executa
+USUARIO ||--o{ SES : mantém
+
+legend right
+  Notação: MER "pé de galinha". * obrigatório.
+  NOTIFICACAO.entidade_ref e id_ref apontam logicamente para o registro
+  que gerou o aviso (FEEDBACK, PLANO_ACAO, RODADA, CONVERSA_AGENDADA...).
+  EVENTO_AUDITORIA.id_alvo é referência lógica, sem FK, para valer
+  em qualquer entidade. id_ator vazio: evento do Agendador.
+  SESSAO não é dado de negócio (Seção 4.8): guarda só o identificador
+  aleatório do cookie e é apagada ao sair ou expirar (MEC06).
+endlegend
+@enduml

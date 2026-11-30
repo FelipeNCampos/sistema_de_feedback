@@ -1,0 +1,4 @@
+' Convenções comuns dos diagramas de sequência entre componentes (DSEQ-C01 a C15).
+hide footbox
+autonumber
+skinparam SequenceGroupHeaderFontStyle bold

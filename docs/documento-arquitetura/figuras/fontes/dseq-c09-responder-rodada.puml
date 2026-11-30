@@ -1,0 +1,49 @@
+@startuml dseq-c09-responder-rodada
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C09 — Responder rodada de avaliação (UC09)
+actor "Participante" as U
+participant "Telas de\nRodada" as TELA
+participant "Cliente\nde API" as API
+participant "Rodada de\nAvaliação" as RD
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TELA : abre a rodada
+TELA -> API : aciona a operação
+API -> RD : GET /api/rodadas/{id}/minhas-avaliacoes
+ref over RD, BD : DSEQ-C02 — participante da rodada
+RD -> BD : SELECT AVALIACAO (avaliador = usuário da sessão),\nRODADA_COMPETENCIA, RESPOSTA_AVALIACAO
+RD --> API : 200 {avaliados, competências, rascunhos,\naviso de anonimato}
+loop para cada avaliado, inclusive a si mesmo
+  U -> TELA : notas de 1 a 5 e comentário com fatos;\n"Salvar e próxima"
+  TELA -> API : aciona a operação
+  API -> RD : PUT /api/rodadas/{id}/avaliacoes/{idAval}\n{notas[], comentario_fatos}
+  ref over RD, BD : DSEQ-C02 — avaliador da avaliação
+  alt rodada não ABERTA, prazo vencido ou avaliação ENVIADA
+    RD --> API : 409
+  else
+    group transação
+      RD -> BD : INSERT ou UPDATE RESPOSTA_AVALIACAO
+      RD -> BD : UPDATE AVALIACAO (status RASCUNHO,\ncomentario_fatos)
+    end
+    RD --> API : 200
+  end
+end
+U -> TELA : "Enviar respostas" e confirma (MEC17)
+TELA -> API : aciona a operação
+API -> RD : POST /api/rodadas/{id}/envio
+ref over RD, BD : DSEQ-C02 — participante da rodada
+RD -> BD : SELECT AVALIACAO, RESPOSTA_AVALIACAO\n(uma nota por competência; comentário preenchido)
+alt alguma avaliação incompleta
+  RD --> API : 422 {avaliados pendentes}
+else completas
+  group transação
+    RD -> BD : UPDATE AVALIACAO (status ENVIADA, enviada_em)
+    RD -> AUD : registrar(ENVIAR, AVALIACAO, ids)
+    AUD -> BD : INSERT EVENTO_AUDITORIA
+  end
+  RD --> API : 200
+  API --> TELA : respostas enviadas, sem edição posterior
+end
+@enduml

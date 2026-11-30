@@ -1,0 +1,8 @@
+' Convenções comuns dos recortes do MER (ECBD-01 a ECBD-04).
+hide circle
+hide empty methods
+skinparam linetype ortho
+skinparam nodesep 50
+skinparam ranksep 60
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10

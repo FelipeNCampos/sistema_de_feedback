@@ -31,3 +31,15 @@ OWASP FOUNDATION. **OWASP Top 10:2025**. 2025b. Disponível em: https://owasp.or
 RESCORLA, E. **The Transport Layer Security (TLS) Protocol Version 1.3**. RFC 8446. Internet Engineering Task Force, ago. 2018. Disponível em: https://www.rfc-editor.org/rfc/rfc8446. Acesso em: 29 nov. 2026.
 
 W3C. **Web Content Accessibility Guidelines (WCAG) 2.2**. W3C Recommendation, 5 out. 2023. Disponível em: https://www.w3.org/TR/WCAG22/. Acesso em: 29 nov. 2026.
+
+<!-- Referências citadas na Seção 5.3 (PESSOA 5). Ao montar a lista final, intercalar em ordem alfabética com as das demais seções. -->
+
+ANTHROPIC. **Claude Code** (modelo Claude Opus 5.5). Assistente de IA para programação. 2026. Disponível em: https://claude.com/claude-code. Acesso em: 29 nov. 2026. Questão: Apêndice I, Seção I.5.
+
+CHEN, P. P. The Entity-Relationship Model: Toward a Unified View of Data. **ACM Transactions on Database Systems**, v. 1, n. 1, p. 9-36, mar. 1976.
+
+ELMASRI, R.; NAVATHE, S. B. **Fundamentals of Database Systems**. 7. ed. Hoboken: Pearson, 2016.
+
+OMG — OBJECT MANAGEMENT GROUP. **OMG Unified Modeling Language (OMG UML), Version 2.5.1**. dez. 2017. Disponível em: https://www.omg.org/spec/UML/2.5.1. Acesso em: 29 nov. 2026.
+
+PLANTUML. **PlantUML**: ferramenta de código aberto para geração de diagramas UML a partir de texto. 2026. Disponível em: https://plantuml.com. Acesso em: 29 nov. 2026.

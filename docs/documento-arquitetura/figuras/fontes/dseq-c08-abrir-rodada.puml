@@ -1,0 +1,40 @@
+@startuml dseq-c08-abrir-rodada
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C08 — Abrir rodada de avaliação (UC08)
+actor "Gestor" as U
+participant "Telas de\nRodada" as TELA
+participant "Cliente\nde API" as API
+participant "Rodada de\nAvaliação" as RD
+participant "Cadastros" as CAD
+participant "Notificação" as NOT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TELA : nome, participantes do time, competências,\nprazo e anonimato entre pares
+TELA -> API : abrirRodada(dados)
+API -> RD : POST /api/rodadas {nome, id_time, participantes[],\ncompetencias[], prazo, anonima_entre_pares}
+ref over RD, BD : DSEQ-C02 — perfil Gestor; time gerido (RN05)
+RD -> CAD : listarMembrosAtivos(id_time)
+CAD -> BD : SELECT TIME, USUARIO
+CAD --> RD : membros
+RD -> CAD : obterCompetencias(competencias[])
+CAD -> BD : SELECT COMPETENCIA
+CAD --> RD : competências ativas
+alt participante fora do time ou inativo, menos de 2 participantes,\nnenhuma competência ou prazo no passado
+  RD --> API : 422 {campo, motivo}
+else válido
+  group transação única (RNF19, MEC10)
+    RD -> BD : INSERT RODADA (status ABERTA)
+    RD -> BD : INSERT RODADA_PARTICIPANTE (n linhas)
+    RD -> BD : INSERT RODADA_COMPETENCIA\n(cópia de nome, descrição e escala 1–5, MEC11)
+    RD -> BD : INSERT AVALIACAO em lote (n × n:\nAUTO, PAR ou GESTOR; status PENDENTE)
+    RD -> NOT : notificar(participantes, RODADA_ABERTA, rodada)
+    NOT -> BD : INSERT NOTIFICACAO (n linhas)
+    RD -> AUD : registrar(ABRIR, RODADA, id)
+    AUD -> BD : INSERT EVENTO_AUDITORIA
+  end
+  RD --> API : 201 {id, totalAvaliacoes}
+  API --> TELA : rodada aberta
+end
+@enduml

@@ -1,0 +1,41 @@
+@startuml dseq-c04-comentar-meu-desenvolvimento
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C04 — Consultar "Meu desenvolvimento" e comentar feedback (UC05)
+actor "Colaborador" as U
+participant "Telas de\nAcompanhamento" as TAC
+participant "Telas de\nFeedback" as TFB
+participant "Cliente\nde API" as API
+participant "Acompanhamento" as AC
+participant "Feedback" as FB
+participant "Notificação" as NOT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+U -> TAC : abre "Meu desenvolvimento"
+TAC -> API : carregarPainel()
+API -> AC : GET /api/paineis/meu-desenvolvimento
+ref over AC, BD : DSEQ-C02 — ação "painel.proprio"
+AC -> BD : SELECT FEEDBACK recebidos, PLANO_ACAO,\nCHECKIN_PREVISTO, CONVERSA_AGENDADA (próximas datas),\nmédias de RESPOSTA_AVALIACAO de rodadas encerradas
+AC --> API : 200 {feedbacks, planos, resultados, proximasDatas}
+API --> TAC : painel
+U -> TFB : abre um feedback recebido
+TFB -> API : abrirFeedback(id)
+API -> FB : GET /api/feedbacks/{id}
+ref over FB, BD : DSEQ-C02 — escopo: receptor, emissor, gestor do time ou RH
+FB -> BD : SELECT FEEDBACK, COMENTARIO
+FB --> API : 200 {feedback, comentarios}
+U -> TFB : escreve um comentário (RF08)
+TFB -> API : comentar(id, texto)
+API -> FB : POST /api/feedbacks/{id}/comentarios {texto}
+ref over FB, BD : DSEQ-C02 — só emissor ou receptor
+group transação
+  FB -> BD : INSERT COMENTARIO
+  FB -> NOT : notificar(outra parte, NOVO_COMENTARIO, feedback)
+  NOT -> BD : INSERT NOTIFICACAO
+  FB -> AUD : registrar(CRIAR, COMENTARIO, id)
+  AUD -> BD : INSERT EVENTO_AUDITORIA
+end
+FB --> API : 201
+API --> TFB : comentário exibido abaixo do feedback
+@enduml

@@ -1,0 +1,49 @@
+@startuml dseq-c12-manter-cadastros
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-C12 — Manter competências e desativar usuário (UC02, UC03)
+actor "RH" as RH
+actor "Gestor" as G
+participant "Telas de\nCadastro (RH)" as TCAD
+participant "Telas de\nAcompanhamento" as TAC
+participant "Cliente\nde API" as API
+participant "Cadastros" as CAD
+participant "Autenticação\ne Sessão" as AUT
+participant "Auditoria" as AUD
+database "BD Feedback" as BD
+
+RH -> TCAD : marca competência como fixa de um cargo (RF04)
+TCAD -> API : aciona a operação
+API -> CAD : PUT /api/competencias/{id}/cargos/{idCargo} {ativo}
+ref over CAD, BD : DSEQ-C02 — perfil RH
+CAD -> BD : SELECT COMPETENCIA, CARGO (ativos)
+CAD -> BD : INSERT ou UPDATE COMPETENCIA_CARGO
+CAD -> AUD : registrar(ALTERAR, COMPETENCIA_CARGO, chave)
+AUD -> BD : INSERT EVENTO_AUDITORIA
+CAD --> API : 200
+G -> TAC : no histórico da pessoa, adiciona competência específica (RF05)
+TAC -> API : aciona a operação
+API -> CAD : POST /api/usuarios/{id}/competencias-especificas {id_competencia}
+ref over CAD, BD : DSEQ-C02 — perfil Gestor; colaborador do time gerido
+CAD -> BD : INSERT COMPETENCIA_ESPECIFICA
+CAD -> AUD : registrar(CRIAR, COMPETENCIA_ESPECIFICA, id)
+AUD -> BD : INSERT EVENTO_AUDITORIA
+CAD --> API : 201
+RH -> TCAD : desativa um usuário (RF02)
+TCAD -> API : aciona a operação
+API -> CAD : PATCH /api/usuarios/{id} {ativo: false}
+ref over CAD, BD : DSEQ-C02 — perfil RH
+CAD -> BD : SELECT TIME com id_gestor = id e ativo
+alt é gestor de time ativo
+  CAD --> API : 422 "defina outro gestor para o time antes"
+else
+  group transação
+    CAD -> BD : UPDATE USUARIO (ativo = falso, desativado_em)
+    CAD -> AUT : encerrarSessoes(id)
+    AUT -> BD : DELETE SESSAO do usuário
+    CAD -> AUD : registrar(DESATIVAR, USUARIO, id)
+    AUD -> BD : INSERT EVENTO_AUDITORIA
+  end
+  CAD --> API : 200 (a próxima requisição do usuário recebe 401)
+end
+@enduml

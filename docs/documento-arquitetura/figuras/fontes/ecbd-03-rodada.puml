@@ -1,0 +1,80 @@
+@startuml ecbd-03-rodada
+!include estilo.iuml
+!include er-comum.iuml
+title ECBD-03 — MER: rodada de avaliação
+
+entity "USUARIO" as USUARIO <<ECBD-01>> {
+  * id : identificador <<PK>>
+}
+entity "TIME" as TIME <<ECBD-01>> {
+  * id : identificador <<PK>>
+}
+entity "COMPETENCIA" as COMPETENCIA <<ECBD-01>> {
+  * id : identificador <<PK>>
+}
+entity "RODADA" as RODADA {
+  * id : identificador <<PK>>
+  --
+  * id_gestor : identificador <<FK>>
+  * id_time : identificador <<FK>>
+  * nome : texto
+  * prazo : data
+  * anonima_entre_pares : lógico
+  * status : {ABERTA, ENCERRADA, CANCELADA}
+  * aberta_em : data-hora
+    encerrada_em : data-hora
+}
+entity "RODADA_PARTICIPANTE" as PART {
+  * id_rodada : identificador <<PK, FK>>
+  * id_usuario : identificador <<PK, FK>>
+}
+entity "RODADA_COMPETENCIA" as RC <<cópia congelada>> {
+  * id : identificador <<PK>>
+  --
+  * id_rodada : identificador <<FK>>
+  * id_competencia_origem : identificador <<FK>>
+  * nome_copia : texto
+    descricao_copia : texto
+  * nota_minima : inteiro (1)
+  * nota_maxima : inteiro (5)
+  * ordem : inteiro
+}
+entity "AVALIACAO" as AVAL {
+  * id : identificador <<PK>>
+  --
+  * id_rodada : identificador <<FK>>
+  * id_avaliador : identificador <<FK>>
+  * id_avaliado : identificador <<FK>>
+  * relacao : {AUTO, PAR, GESTOR}
+  * status : {PENDENTE, RASCUNHO, ENVIADA}
+    comentario_fatos : texto
+    enviada_em : data-hora
+  .. UQ(id_rodada, id_avaliador, id_avaliado) ..
+}
+entity "RESPOSTA_AVALIACAO" as RESP {
+  * id : identificador <<PK>>
+  --
+  * id_avaliacao : identificador <<FK>>
+  * id_rodada_competencia : identificador <<FK>>
+  * nota : inteiro 1 a 5
+  .. UQ(id_avaliacao, id_rodada_competencia) ..
+}
+
+USUARIO ||--o{ RODADA : conduz (gestor)
+TIME ||--o{ RODADA : avaliado em
+RODADA ||--|{ PART : inclui
+USUARIO ||--o{ PART : participa
+RODADA ||--|{ RC : avalia
+COMPETENCIA ||--o{ RC : copiada em
+RODADA ||--|{ AVAL : gera
+USUARIO ||--o{ AVAL : avalia / é avaliado
+AVAL ||--o{ RESP : contém
+RC ||--o{ RESP : respondida em
+
+legend right
+  Notação: MER "pé de galinha". |{ um ou muitos.
+  «cópia congelada»: nome, descrição e escala copiados na abertura (MEC11).
+  AVALIACAO e RESPOSTA_AVALIACAO ficam imutáveis
+  depois do envio (status ENVIADA, MEC08).
+endlegend
+@enduml
