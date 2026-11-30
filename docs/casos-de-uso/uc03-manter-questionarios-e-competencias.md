@@ -1,5 +1,7 @@
 # UC03 — Manter questionários e competências
 
+> **Situação da linha de base:** a lista geral v0.3 e a Seção 5.2 adotam UC03 como **Manter competências** (RF04 e RF05). As seções sobre modelos de questionário e RF23–RF26 são propostas históricas, fora do escopo atual. A Seção 5.2 é a especificação vigente para a entrega.
+
 Sistema web de feedback e desenvolvimento de competências.
 
 Versão 0.1, 17/11/2026. Responsável: Kezer. Situação: aguardando validação do grupo.
