@@ -18,6 +18,8 @@ ISO/IEC. **ISO/IEC 25010:2023**: Systems and software engineering — Systems an
 
 ISO/IEC/IEEE. **ISO/IEC/IEEE 42010:2022**: Software, systems and enterprise — Architecture description. Genebra: ISO, 2022.
 
+LARMAN, Craig. **Applying UML and Patterns: An Introduction to Object-Oriented Analysis and Design and the Unified Process**. 2. ed. Upper Saddle River: Prentice Hall, 2001. Cap. 6.
+
 NYGARD, M. **Documenting Architecture Decisions**. Cognitect, 15 nov. 2011. Disponível em: https://cognitect.com/blog/2011/11/15/documenting-architecture-decisions. Acesso em: 29 nov. 2026.
 
 OWASP FOUNDATION. **Application Security Verification Standard 5.0.0**. 2025a. Disponível em: https://owasp.org/www-project-application-security-verification-standard/. Acesso em: 29 nov. 2026.

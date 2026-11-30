@@ -105,7 +105,7 @@ Requisitos propostos na especificação de UC03, ainda **fora** da lista geral:
 |---|---|---|---|
 | UC01 | Fazer login | RF01 | Colaborador, Gestor, RH |
 | UC02 | Manter usuários e times | RF02, RF03 | RH |
-| UC03 | Manter questionários e competências | RF04, RF05, RF23–RF26 | RH, Gestor |
+| UC03 | Manter competências | RF04, RF05 | RH, Gestor |
 | UC04 | Dar feedback | RF06, RF07, RF08, RF09, RF10 | Colaborador, Gestor |
 | UC05 | Consultar "Meu desenvolvimento" | RF08, RF09, RF20 | Colaborador |
 | UC06 | Agendar conversa de feedback | RF11 | Gestor |
