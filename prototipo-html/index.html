@@ -204,6 +204,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .aba:hover { background: var(--chip-2); }
 .aba[aria-selected="true"] { background: var(--oliva); color: var(--fundo); }
 .aba .ok { color: inherit; display: inline-flex; }
+.aba.aba-texto { padding: 6px 16px; }
 
 /* notas 1 a 5 */
 .nota-linha { display: grid; grid-template-columns: minmax(140px, 1fr) auto; gap: 8px 16px; align-items: center; padding: 10px 0; border-top: 1px solid var(--chip); }
@@ -355,7 +356,7 @@ tr.inativo td { color: var(--mudo); }
 <noscript>Este protótipo precisa de JavaScript ativado.</noscript>
 <script>
 /* Dados fictícios do protótipo. Tudo fica na memória do navegador
-   (sessionStorage): fechar a aba volta a estes dados. */
+   e só existem enquanto a página está aberta. */
 
 // Data fixa do protótipo, para os prazos e lembretes fazerem sentido.
 var HOJE_ISO = '2026-11-17';
@@ -527,8 +528,7 @@ var DADOS_INICIAIS = {
 (function () {
   'use strict';
 
-  var CHAVE = 'sistema-feedback-prototipo-v1';
-  var db = carregar();
+    var db = carregar();
   var ui = {};          // estado temporário da tela atual (zera ao trocar de tela)
   var rascunhos = {};   // respostas de rodada ainda não enviadas
   var acoes = {};       // ações da tela atual (data-acao)
@@ -536,18 +536,14 @@ var DADOS_INICIAIS = {
 
   // ---------------------------------------------------------------- dados
   function copia(o) { return JSON.parse(JSON.stringify(o)); }
+  // Nada é salvo no navegador: os dados vivem só na memória da página.
+  // Atualizar a página (F5) volta tudo ao estado inicial.
   function carregar() {
-    try {
-      var s = sessionStorage.getItem(CHAVE);
-      if (s) return JSON.parse(s);
-    } catch (e) { /* sem armazenamento: usa os dados iniciais */ }
     var d = copia(DADOS_INICIAIS);
     d.sessao = null;
     return d;
   }
-  function salvar() {
-    try { sessionStorage.setItem(CHAVE, JSON.stringify(db)); } catch (e) { /* ignora */ }
-  }
+  function salvar() { /* protótipo sem persistência */ }
   function novoId(prefixo) { return prefixo + Date.now().toString(36) + Math.floor(Math.random() * 1000); }
 
   // ---------------------------------------------------------------- utilidades
@@ -820,12 +816,21 @@ var DADOS_INICIAIS = {
     });
     datas.sort(function (a, b) { return a.d < b.d ? -1 : 1; });
 
+    var aba = ui.abaFb || 'recebidos';
     var html = '<div class="cab"><div><h1>Olá, ' + esc(primeiro(me)) + '</h1><p class="sub">Seus feedbacks, planos e resultados, num lugar só.</p></div>' +
       '<div class="botoes"><a class="btn" href="#/historico/' + me + '">Histórico completo</a><a class="btn p" href="#/feedback/novo">Dar feedback</a></div></div>' +
       (pendente ? '<a class="aviso-faixa" href="#/rodada/' + pendente.id + '/responder">' + ico('rodadas') + '<span><b>Faltam suas respostas na ' + esc(pendente.nome.charAt(0).toLowerCase() + pendente.nome.slice(1)) + '.</b> O prazo é ' + dataBR(pendente.prazo) + ', ' + rel(pendente.prazo) + '. <u>Responder agora</u></span></a>' : '') +
       '<div class="colunas"><div class="col-larga">' +
-        '<section class="painel"><div class="cab-painel"><h2>Feedbacks recebidos</h2><span class="sm mu">' + recebidos.length + ' no total</span></div>' +
-          (recebidos.length ? '<div>' + recebidos.map(function (f) { return itemFeedback(f, 'de'); }).join('') + '</div>' : '<p class="vazio">Você ainda não recebeu feedbacks.</p>') +
+        '<section class="painel"><div class="cab-painel"><h2>Feedbacks</h2></div>' +
+          '<div class="abas" role="tablist" aria-label="Feedbacks">' +
+            '<button type="button" role="tab" class="aba aba-texto" id="aba-rec" aria-selected="' + (aba === 'recebidos') + '" data-acao="abaFb" data-aba="recebidos">Recebidos · ' + recebidos.length + '</button>' +
+            '<button type="button" role="tab" class="aba aba-texto" id="aba-dei" aria-selected="' + (aba === 'dei') + '" data-acao="abaFb" data-aba="dei">Que dei · ' + dados.length + '</button>' +
+          '</div>' +
+          '<div role="tabpanel" aria-labelledby="' + (aba === 'dei' ? 'aba-dei' : 'aba-rec') + '">' +
+          (aba === 'dei'
+            ? (dados.length ? dados.map(function (f) { return itemFeedback(f, 'para'); }).join('') : '<p class="vazio">Você ainda não deu feedbacks.</p>')
+            : (recebidos.length ? recebidos.map(function (f) { return itemFeedback(f, 'de'); }).join('') : '<p class="vazio">Você ainda não recebeu feedbacks.</p>')) +
+          '</div>' +
         '</section>' +
         '<section class="painel"><div class="cab-painel"><h2>Planos de ação</h2><a class="sm" href="#/planos" style="font-weight:600">Ver todos</a></div>' +
           (planos.length ? '<div class="pilha">' + planos.map(function (p) {
@@ -850,11 +855,11 @@ var DADOS_INICIAIS = {
             }).join('') + '</ul><a class="btn" href="#/historico/' + me + '" style="width:100%;margin-top:16px">Ver evolução</a>'
             : '<p class="vazio">Nenhuma rodada encerrada ainda.</p>') +
         '</section>' +
-        '<section class="painel"><h2 style="margin-bottom:8px">Feedbacks que dei</h2>' +
-          (dados.length ? dados.map(function (f) { return itemFeedback(f, 'para'); }).join('') : '<p class="vazio">Você ainda não deu feedbacks.</p>') +
-        '</section>' +
       '</div></div>';
-    return { titulo: 'Meu desenvolvimento', nav: 'desenvolvimento', html: html };
+    return {
+      titulo: 'Meu desenvolvimento', nav: 'desenvolvimento', html: html,
+      acoes: { abaFb: function (el) { ui.abaFb = el.dataset.aba; render(true); var b = document.querySelector('[data-aba="' + el.dataset.aba + '"]'); if (b) b.focus(); } }
+    };
   }
   function porDataDesc(a, b) { return a.data < b.data ? 1 : a.data > b.data ? -1 : 0; }
 
