@@ -1,10 +1,6 @@
 # Referências
 
-<!-- Regra 5: lista completa das referências citadas no texto, após a última seção e antes dos apêndices. -->
-
 Lista das referências citadas no texto, em ordem alfabética. Inclui a referência de uso de IA (regra 8).
-
-<!-- Referências citadas nas Seções 1 a 3 (PESSOA 1). Ao montar a lista final, intercalar em ordem alfabética com as das demais seções. -->
 
 BARTH, A. **HTTP State Management Mechanism**. RFC 6265. Internet Engineering Task Force, abr. 2011. Disponível em: https://www.rfc-editor.org/rfc/rfc6265. Acesso em: 29 nov. 2026.
 
