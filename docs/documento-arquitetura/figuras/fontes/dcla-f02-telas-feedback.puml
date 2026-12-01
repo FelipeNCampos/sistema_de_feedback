@@ -1,0 +1,74 @@
+@startuml dcla-f02-telas-feedback
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-F02 — Classes das Telas de Autenticação, de Feedback e de Plano de Ação (CMP-F02, F03, F04)
+
+package "CMP-F02 Telas de Autenticação" {
+  class TelaLogin <<tela>> {
+    + enviar(email: string, senha: string): Promise<void>
+    + mostrarErro(mensagem: string): void
+  }
+  class AutenticacaoApi <<serviço de API>> {
+    + entrar(email: string, senha: string): Promise<SessaoInfo>
+    + sair(): Promise<void>
+  }
+}
+
+package "CMP-F03 Telas de Feedback" {
+  class TelaDarFeedback <<tela>> {
+    + mostrarRoteiro(tipo: TipoFeedback): void
+    + confirmar(): void
+    + enviar(): Promise<void>
+  }
+  class TelaFeedbackRecebido <<tela>> {
+    + comentar(texto: string): Promise<void>
+  }
+  class TelaAgendarConversa <<tela>> {
+    + agendar(): Promise<void>
+  }
+  class FeedbackApi <<serviço de API>> {
+    + criarFeedback(d: NovoFeedback): Promise<FeedbackCriado>
+    + obterFeedback(id: string): Promise<FeedbackDetalhe>
+    + comentar(id: string, texto: string): Promise<void>
+    + agendarConversa(d: NovaConversa): Promise<void>
+  }
+}
+
+package "CMP-F04 Telas de Plano de Ação" {
+  class TelaNovoPlano <<tela>> {
+    + adicionarAcao(): void
+    + criar(): Promise<void>
+  }
+  class TelaPlanoAcao <<tela>> {
+    + editarAcoes(): Promise<void>
+    + registrarCheckin(texto: string): Promise<void>
+    + encerrar(resultado: string): Promise<void>
+  }
+  class PlanoApi <<serviço de API>> {
+    + criarPlano(d: NovoPlano): Promise<string>
+    + obterPlano(id: string): Promise<PlanoDetalhe>
+    + editarAcoes(id: string, acoes: Acao[]): Promise<void>
+    + registrarCheckin(id: string, c: Checkin): Promise<void>
+    + encerrar(id: string, resultado: string): Promise<void>
+  }
+}
+
+class "ClienteApi (CMP-F09)" as CLI <<serviço de API>>
+
+TelaLogin --> AutenticacaoApi
+TelaDarFeedback --> FeedbackApi
+TelaFeedbackRecebido --> FeedbackApi
+TelaAgendarConversa --> FeedbackApi
+TelaDarFeedback ..> TelaNovoPlano : oferece criar plano\n(feedback construtivo, RF10)
+TelaNovoPlano --> PlanoApi
+TelaPlanoAcao --> PlanoApi
+AutenticacaoApi --> CLI
+FeedbackApi --> CLI
+PlanoApi --> CLI
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos TypeScript. Seta sólida: associação navegável. Tracejado: dependência (navegação).
+  As telas validam por conforto (RNF17); a validação que vale é a do Back-end (MEC02). TelaDarFeedback mostra o roteiro
+  do tipo e pede confirmação antes do envio (MEC17). Protótipos: Figuras 5.2-2, 5.2-5 a 5.2-11 e 5.2-17.
+endlegend
+@enduml

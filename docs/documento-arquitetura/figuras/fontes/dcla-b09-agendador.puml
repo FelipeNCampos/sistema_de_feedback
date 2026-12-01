@@ -1,0 +1,59 @@
+@startuml dcla-b09-agendador
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B09 — Classes do componente Agendador (CMP-B09)
+
+package "Aplicação" {
+  class Agendador <<serviço de aplicação>> {
+    - intervaloLembretes: Duration = 5 min
+    + iniciar(): void
+    + parar(): void
+  }
+  class TarefaLembretes <<tarefa agendada>> {
+    + executar(agora: OffsetDateTime): void
+  }
+  class TarefaRetencao <<tarefa agendada>> {
+    + executar(agora: OffsetDateTime): void
+  }
+  interface TarefaAgendada <<interface>> {
+    + executar(agora: OffsetDateTime): void
+  }
+}
+
+package "Domínio" {
+  class PoliticaRetencao <<serviço de domínio>> {
+    - prazo: Period = 5 anos
+    + calcularLimite(agora: OffsetDateTime): OffsetDateTime
+  }
+  interface Relogio <<porta>> {
+    + agora(): OffsetDateTime
+  }
+}
+
+package "Infraestrutura" {
+  class RelogioDoSistema <<adaptador>>
+}
+
+package "Outros componentes" {
+  interface "ILembrete (CMP-B02, B03, B04)" as ILEM
+  interface "IRetencao (CMP-B01)" as IRET
+  interface "IAuditoria (CMP-B10)" as IAUD
+}
+
+Agendador "1" o-- "2" TarefaAgendada : dispara >
+Agendador --> Relogio
+TarefaLembretes .up.|> TarefaAgendada
+TarefaRetencao .up.|> TarefaAgendada
+TarefaLembretes .right.> ILEM : gerarLembretes
+TarefaRetencao .right.> IRET : anonimizarExpirados
+TarefaRetencao .right.> IAUD
+TarefaRetencao --> PoliticaRetencao
+RelogioDoSistema .up.|> Relogio
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Losango vazio: agregação. Tracejado com triângulo: realização.
+  Tracejado com seta aberta: dependência. Sem apresentação nem persistência: é acionado pelo tempo (MEC12)
+  e age só pelas interfaces dos módulos. TarefaLembretes roda a cada 5 min (DSEQ-C13); TarefaRetencao, uma vez
+  por mês (DSEQ-C15, MEC18). Relogio permite testar com relógio simulado (RNF34).
+endlegend
+@enduml

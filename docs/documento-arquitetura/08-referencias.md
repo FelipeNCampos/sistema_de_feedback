@@ -32,7 +32,7 @@ W3C. **Web Content Accessibility Guidelines (WCAG) 2.2**. W3C Recommendation, 5 
 
 <!-- Referências citadas na Seção 5.3 (PESSOA 5). Ao montar a lista final, intercalar em ordem alfabética com as das demais seções. -->
 
-ANTHROPIC. **Claude Code** (modelo Claude Opus 5.5). Assistente de IA para programação. 2026. Disponível em: https://claude.com/claude-code. Acesso em: 29 e 30 nov. 2026. Questão: Apêndice I, Seções I.3 e I.5.
+ANTHROPIC. **Claude Code** (modelo Claude Opus 5.5). Assistente de IA para programação. 2026. Disponível em: https://claude.com/claude-code. Acesso em: 29 e 30 nov. 2026 e 1 dez. 2026. Questão: Apêndice I, Seções I.3, I.5 e I.6.
 
 CHEN, P. P. The Entity-Relationship Model: Toward a Unified View of Data. **ACM Transactions on Database Systems**, v. 1, n. 1, p. 9-36, mar. 1976.
 
@@ -41,3 +41,9 @@ ELMASRI, R.; NAVATHE, S. B. **Fundamentals of Database Systems**. 7. ed. Hoboken
 OMG — OBJECT MANAGEMENT GROUP. **OMG Unified Modeling Language (OMG UML), Version 2.5.1**. dez. 2017. Disponível em: https://www.omg.org/spec/UML/2.5.1. Acesso em: 29 nov. 2026.
 
 PLANTUML. **PlantUML**: ferramenta de código aberto para geração de diagramas UML a partir de texto. 2026. Disponível em: https://plantuml.com. Acesso em: 29 nov. 2026.
+
+<!-- Referências citadas na Seção 5.4 (Gabriel Tessarolo). Ao montar a lista final, intercalar em ordem alfabética com as das demais seções. -->
+
+LARMAN, Craig. **Utilizando UML e padrões**: uma introdução à análise e ao projeto orientados a objetos e ao desenvolvimento iterativo. 3. ed. Porto Alegre: Bookman, 2007. Cap. 11.
+
+POSTGRESQL GLOBAL DEVELOPMENT GROUP. **PostgreSQL 16 Documentation**. 2024. Disponível em: https://www.postgresql.org/docs/16/. Acesso em: 1 dez. 2026.

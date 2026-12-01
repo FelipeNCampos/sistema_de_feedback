@@ -1,0 +1,115 @@
+@startuml dcla-b03-plano-acao
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B03 — Classes do componente Plano de Ação (CMP-B03)
+
+package "Apresentação" {
+  class PlanoController <<controlador>> {
+    + criar(corpo: PlanoCmd): Resposta
+    + obter(id: UUID): Resposta
+    + editarAcoes(id: UUID, corpo: AcoesCmd): Resposta
+    + registrarCheckin(id: UUID, corpo: CheckinCmd): Resposta
+    + encerrar(id: UUID, corpo: EncerramentoCmd): Resposta
+  }
+}
+
+package "Aplicação" {
+  class PlanoAcaoService <<serviço de aplicação>> {
+    + criarPlano(cmd: PlanoCmd, ctx): UUID
+    + editarAcoes(idPlano: UUID, cmd: AcoesCmd, ctx): void
+    + registrarCheckin(idPlano, idCheckin, comentario, ctx): UUID
+    + encerrarPlano(idPlano: UUID, resultado: ResultadoPlano, ctx): void
+    + gerarLembretes(agora: OffsetDateTime): void
+  }
+}
+
+package "Domínio" {
+  class PlanoAcao <<entidade>> {
+    - id: UUID
+    - idColaborador: UUID
+    - idGestor: UUID
+    - objetivo: String
+    - indicador: String
+    - dataFinal: LocalDate
+    - status: StatusPlano
+    - resultado: ResultadoPlano
+    - encerradoEm: OffsetDateTime
+    - idFeedbackOrigem: UUID
+    - idRodadaOrigem: UUID
+    + {static} criar(cmd, origem: FeedbackResumo, agora): PlanoAcao
+    + editarAcoes(acoes: List<AcaoPlano>): void
+    + registrarCheckin(idCheckin, autor, comentario, hoje): RegistroCheckin
+    + encerrar(resultado: ResultadoPlano, agora): void
+  }
+  class AcaoPlano <<entidade>> {
+    - id: UUID
+    - descricao: String
+    - idResponsavel: UUID
+    - concluida: boolean
+    - ativo: boolean
+  }
+  class CheckinPrevisto <<entidade>> {
+    - id: UUID
+    - dataPrevista: LocalDate
+  }
+  class RegistroCheckin <<entidade>> {
+    - id: UUID
+    - idAutor: UUID
+    - comentario: String
+    - criadoEm: OffsetDateTime
+  }
+  enum StatusPlano <<enumeração>> {
+    EM_ANDAMENTO
+    ENCERRADO
+  }
+  enum ResultadoPlano <<enumeração>> {
+    MELHOROU
+    NAO_MELHOROU
+  }
+  interface PlanoAcaoRepository <<interface de repositório>> {
+    + inserirCompleto(p: PlanoAcao): void
+    + buscar(id: UUID): PlanoAcao
+    + salvarAcoes(p: PlanoAcao): void
+    + inserirRegistro(r: RegistroCheckin): void
+    + atualizarStatus(p: PlanoAcao): void
+    + listarCheckinsDoDia(dia: LocalDate): List<CheckinPrevisto>
+  }
+}
+
+package "Persistência" {
+  class PlanoAcaoRepositorySql <<repositório SQL>>
+}
+
+package "Outros componentes" {
+  interface "IAutorizacao (CMP-B07)" as IAUTZ
+  interface "ICadastros (CMP-B01)" as ICAD
+  interface "IFeedback (CMP-B02)" as IFB
+  interface "INotificacao (CMP-B08)" as INOT
+  interface "IAuditoria (CMP-B10)" as IAUD
+}
+interface "ILembrete\n(chamada pelo Agendador)" as ILEM
+
+PlanoController -down-> PlanoAcaoService
+PlanoController .right.> IAUTZ
+PlanoAcaoService .up.|> ILEM
+PlanoAcaoService .right.> ICAD
+PlanoAcaoService .right.> IFB
+PlanoAcaoService .right.> INOT
+PlanoAcaoService .right.> IAUD
+PlanoAcaoService -down-> PlanoAcaoRepository
+PlanoAcaoService .down.> PlanoAcao : <<create>>
+PlanoAcao "1" *-- "1..*" AcaoPlano
+PlanoAcao "1" *-- "0..*" CheckinPrevisto
+CheckinPrevisto "1" *-- "0..*" RegistroCheckin
+PlanoAcao --> StatusPlano
+PlanoAcao --> ResultadoPlano
+
+PlanoAcaoRepositorySql .up.|> PlanoAcaoRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Losango cheio: composição.
+  Tracejado com triângulo: realização de interface. Tracejado com seta aberta: dependência. "ctx": ContextoAutorizado (DCLA-B07).
+  PlanoAcao.encerrar aplica RI08; registrarCheckin recusa plano encerrado e data não alcançada. RegistroCheckin é somente inclusão (RI01).
+  Tabelas: PLANO_ACAO, ACAO_PLANO, CHECKIN_PREVISTO, REGISTRO_CHECKIN (EOBD-02).
+endlegend
+@enduml

@@ -1,0 +1,142 @@
+@startuml dcla-b04-rodada
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B04 — Classes do componente Rodada de Avaliação (CMP-B04)
+
+package "Apresentação" as AP {
+  class RodadaController <<controlador>> {
+    + abrir(corpo: AbrirRodadaCmd): Resposta
+    + listarMinhasAvaliacoes(idRodada: UUID): Resposta
+    + salvarRascunho(idRodada, idAvaliacao, corpo): Resposta
+    + enviar(idRodada: UUID): Resposta
+    + acompanhar(idRodada: UUID): Resposta
+    + consultarResultado(idRodada: UUID): Resposta
+  }
+}
+
+package "Aplicação" as APL {
+  class RodadaService <<serviço de aplicação>> {
+    + abrirRodada(cmd: AbrirRodadaCmd, ctx): RodadaAberta
+    + salvarRascunho(idAvaliacao, cmd: RascunhoCmd, ctx): void
+    + enviarRespostas(idRodada: UUID, ctx): EnvioConcluido
+    + consultarAcompanhamento(idRodada, ctx): AcompanhamentoDTO
+    + consultarResultado(idRodada, ctx): ResultadoDTO
+    + gerarLembretes(agora: OffsetDateTime): void
+  }
+}
+
+package "Domínio" as DOM {
+  class Rodada <<entidade>> {
+    - id: UUID
+    - idGestor: UUID
+    - idTime: UUID
+    - nome: String
+    - prazo: LocalDate
+    - anonimaEntrePares: boolean
+    - status: StatusRodada
+    - abertaEm: OffsetDateTime
+    - encerradaEm: OffsetDateTime
+    + {static} abrir(cmd, membros, competencias, agora): Rodada
+    + gerarAvaliacoes(): List<Avaliacao>
+    + aceitaRespostas(hoje: LocalDate): boolean
+    + encerrar(agora: OffsetDateTime): void
+  }
+  class Avaliacao <<entidade>> {
+    - id: UUID
+    - idAvaliador: UUID
+    - idAvaliado: UUID
+    - relacao: RelacaoAvaliacao
+    - status: StatusAvaliacao
+    - comentarioFatos: String
+    - enviadaEm: OffsetDateTime
+    + registrarRascunho(notas, comentario): void
+    + estaCompleta(competencias): boolean
+    + enviar(agora: OffsetDateTime): void
+  }
+  class RodadaCompetencia <<entidade>> {
+    - id: UUID
+    - idCompetenciaOrigem: UUID
+    - nomeCopia: String
+    - descricaoCopia: String
+    - notaMinima: int
+    - notaMaxima: int
+    - ordem: int
+    + {static} copiar(c: Competencia, ordem: int): RodadaCompetencia
+  }
+  class RespostaAvaliacao <<entidade>> {
+    - id: UUID
+    - nota: int
+  }
+  class CalculadoraResultado <<serviço de domínio>> {
+    + compararAutoComOutros(avaliacoes, anonima): ResultadoDTO
+  }
+  enum StatusRodada <<enumeração>> {
+    ABERTA
+    ENCERRADA
+    CANCELADA
+  }
+  enum StatusAvaliacao <<enumeração>> {
+    PENDENTE
+    RASCUNHO
+    ENVIADA
+  }
+  enum RelacaoAvaliacao <<enumeração>> {
+    AUTO
+    PAR
+    GESTOR
+  }
+  interface RodadaRepository <<interface de repositório>> {
+    + inserirCompleta(r, participantes, competencias, avaliacoes): void
+    + buscarPorId(id: UUID): Rodada
+    + listarAbertasVencidas(hoje: LocalDate): List<Rodada>
+    + atualizarStatus(r: Rodada): void
+  }
+  interface AvaliacaoRepository <<interface de repositório>> {
+    + listarDoAvaliador(idRodada, idAvaliador): List<Avaliacao>
+    + salvarRascunho(a: Avaliacao): void
+    + marcarEnviadas(avaliacoes: List<Avaliacao>): void
+  }
+}
+
+package "Persistência" as PER {
+  class RodadaRepositorySql <<repositório SQL>>
+  class AvaliacaoRepositorySql <<repositório SQL>>
+}
+
+package "Outros componentes" as EXT {
+  interface "ICadastros (CMP-B01)" as ICAD
+  interface "IAutorizacao (CMP-B07)" as IAUTZ
+  interface "INotificacao (CMP-B08)" as INOT
+  interface "IAuditoria (CMP-B10)" as IAUD
+}
+interface "ILembrete\n(chamada pelo Agendador)" as ILEM
+
+RodadaController -down-> RodadaService
+RodadaController .right.> IAUTZ
+RodadaService .up.|> ILEM
+RodadaService .right.> ICAD
+RodadaService .right.> INOT
+RodadaService .right.> IAUD
+RodadaService -down-> RodadaRepository
+RodadaService -down-> AvaliacaoRepository
+RodadaService .down.> Rodada : <<create>>
+RodadaService -down-> CalculadoraResultado
+
+Rodada "1" *-- "1..*" RodadaCompetencia : congela >
+Rodada "1" *-- "4..*" Avaliacao : gera >
+Avaliacao "1" *-- "0..*" RespostaAvaliacao
+RespostaAvaliacao "0..*" -left-> "1" RodadaCompetencia
+Rodada --> StatusRodada
+Avaliacao --> StatusAvaliacao
+Avaliacao --> RelacaoAvaliacao
+
+RodadaRepositorySql .up.|> RodadaRepository
+AvaliacaoRepositorySql .up.|> AvaliacaoRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Losango cheio: composição.
+  Tracejado com triângulo: realização de interface. Tracejado com seta aberta: dependência (uso de interface de outro componente ou criação, <<create>>).
+  "ctx" é o ContextoAutorizado devolvido por IAutorizacao (DCLA-B07). "4..*": n × n avaliações, n >= 2 participantes.
+  Tabelas: RODADA, RODADA_PARTICIPANTE, RODADA_COMPETENCIA, AVALIACAO, RESPOSTA_AVALIACAO (EOBD-03).
+endlegend
+@enduml

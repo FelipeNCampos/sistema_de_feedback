@@ -16,7 +16,8 @@ Um arquivo Markdown por bloco do enunciado. O script junta tudo num único `.md`
 | `07-secao-5-4-nivel-4.md`    | Seção 5.4 (Gabriel Tessarolo)                     |
 | `08-referencias.md`          | Referências                                       |
 | `09-apendices.md`            | Apêndices (prompts de IA e registros de reuniões) |
-| `figuras/`                   | PNGs exportados dos diagramas `.drawio`           |
+| `figuras/`                   | PNGs dos diagramas; fontes em `figuras/fontes/`   |
+| `sql/`                       | Script do EOBD (Seção 5.4), PostgreSQL 16         |
 
 Cada pessoa edita só o próprio arquivo, então não há conflito de merge.
 

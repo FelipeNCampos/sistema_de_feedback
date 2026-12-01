@@ -1,0 +1,69 @@
+@startuml dcla-b10-auditoria
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B10 — Classes do componente Auditoria (CMP-B10)
+
+package "Aplicação" {
+  class AuditoriaService <<serviço de aplicação>> {
+    + registrar(operacao: OperacaoAuditoria, entidade: String, idAlvo: UUID): void
+    + registrar(operacao, entidade, idAlvo, metadados: Map<String, Object>): void
+  }
+  class ContextoRequisicao <<contexto da requisição>> {
+    + idAtor(): Optional<UUID>
+    + idRequisicao(): Optional<String>
+  }
+}
+
+package "Domínio" {
+  class EventoAuditoria <<entidade>> {
+    - id: UUID
+    - idAtor: UUID
+    - operacao: OperacaoAuditoria
+    - entidade: String
+    - idAlvo: UUID
+    - idRequisicao: String
+    - ocorridoEm: OffsetDateTime
+    - metadados: Map<String, Object>
+    + {static} registrar(ctx, operacao, entidade, idAlvo, metadados, agora): EventoAuditoria
+  }
+  class FiltroMetadados <<serviço de domínio>> {
+    + semConteudoSensivel(m: Map<String, Object>): Map<String, Object>
+  }
+  enum OperacaoAuditoria <<enumeração>> {
+    LOGIN
+    FALHA_LOGIN
+    BLOQUEIO
+    CRIAR
+    ALTERAR
+    DESATIVAR
+    ABRIR
+    ENVIAR
+    ENCERRAR
+    ANONIMIZAR
+  }
+  interface EventoAuditoriaRepository <<interface de repositório>> {
+    + inserir(e: EventoAuditoria): void
+  }
+}
+
+package "Persistência" {
+  class EventoAuditoriaRepositorySql <<repositório SQL>>
+}
+
+interface "IAuditoria\n(exigida por CMP-B01 a B04, B06, B09)" as IAUD
+
+AuditoriaService .up.|> IAUD
+AuditoriaService --> ContextoRequisicao
+AuditoriaService -down-> EventoAuditoriaRepository
+AuditoriaService -down-> FiltroMetadados
+AuditoriaService .down.> EventoAuditoria : <<create>>
+EventoAuditoria --> OperacaoAuditoria
+EventoAuditoriaRepositorySql .up.|> EventoAuditoriaRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Tracejado com triângulo: realização.
+  Tracejado com seta aberta: dependência. O repositório só tem inserir: o evento é somente inclusão (MEC08, RI01).
+  O ator e o id da requisição vêm do ContextoRequisicao (preenchido por Autorização e Registro técnico), não do chamador.
+  FiltroMetadados retira senha, token e texto de feedback antes de gravar (MEC09). Tabela: EVENTO_AUDITORIA (EOBD-04).
+endlegend
+@enduml

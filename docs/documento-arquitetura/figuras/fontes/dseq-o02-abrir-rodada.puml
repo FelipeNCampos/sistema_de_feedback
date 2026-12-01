@@ -1,0 +1,63 @@
+@startuml dseq-o02-abrir-rodada
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-O02 — Operação RodadaService.abrirRodada (UC08; refina DSEQ-C08)
+
+participant "Cliente de API\n(CMP-F09)" as API
+box "CMP-B04 Rodada de Avaliação" #FFFFFF
+  participant ":RodadaController" as RC
+  participant ":RodadaService" as RS
+  participant "r:Rodada" as R
+  participant ":RodadaCompetencia" as RCP
+  participant ":RodadaRepositorySql" as RR
+end box
+participant "Autorização\n(CMP-B07)" as AUTZ
+participant "Cadastros\n(CMP-B01)" as CAD
+participant "Notificação\n(CMP-B08)" as NOT
+participant "Auditoria\n(CMP-B10)" as AUD
+database "BD Feedback" as BD
+
+API -> RC : POST /api/rodadas {nome, idTime, participantes[],\ncompetencias[], prazo, anonimaEntrePares}
+RC -> AUTZ : autorizar(idSessao, tokenCsrf, RODADA_ABRIR, Alvo(TIME, idTime))
+ref over AUTZ, BD : DSEQ-C02 — perfil Gestor; gestor do time (RN05)
+AUTZ --> RC : ctx
+RC -> RS : abrirRodada(cmd, ctx)
+group transação única (RNF19, MEC10)
+  RS -> CAD : listarMembrosAtivos(cmd.idTime)
+  CAD --> RS : membros
+  RS -> CAD : obterCompetencias(cmd.competencias)
+  CAD --> RS : competências ativas
+  create R
+  RS -> R : abrir(cmd, membros, competencias, agora)
+  note right of R : participantes ⊆ membros e >= 2;\ntodas as competências ativas;\nprazo > hoje; status = ABERTA
+  loop para cada competência, na ordem escolhida
+    R -> RCP : copiar(c, ordem)
+    note right of RCP : cópia congelada do nome, descrição\ne escala 1–5 (MEC11)
+  end
+  RS -> R : gerarAvaliacoes()
+  note right of R : n × n avaliações: AUTO se avaliador = avaliado;\nGESTOR se avaliador = idGestor; senão PAR;\nstatus PENDENTE
+  R --> RS : avaliacoes
+  RS -> RR : inserirCompleta(r, participantes, competencias, avaliacoes)
+  RR -> BD : INSERT INTO rodada (...)
+  RR -> BD : INSERT INTO rodada_participante (...) — n linhas
+  RR -> BD : INSERT INTO rodada_competencia (...) — k linhas
+  RR -> BD : INSERT INTO avaliacao (...) em lotes de 1.000 (n × n)
+  RS -> NOT : notificar(participantes, RODADA_ABERTA,\nReferencia(RODADA, r.id), "RODADA_ABERTA:" + r.id)
+  NOT -> BD : INSERT INTO notificacao (...) ON CONFLICT (chave_envio) DO NOTHING
+  RS -> AUD : registrar(ABRIR, "RODADA", r.id,\n{participantes: n, competencias: k})
+  AUD -> BD : INSERT INTO evento_auditoria
+end
+alt regra violada em Rodada.abrir
+  RS --> RC : RegraVioladaException {campo, motivo}
+  RC --> API : 422 {campo, motivo} — transação desfeita (ROLLBACK)
+else sucesso (COMMIT)
+  RS --> RC : RodadaAberta {id, totalAvaliacoes}
+  RC --> API : 201 {id, totalAvaliacoes}\nLocation: /api/rodadas/{id}
+end
+
+legend bottom left
+  Notação: UML 2.5.1 (sequência). Seta cheia: chamada síncrona; tracejada: retorno; "create": criação de objeto.
+  "ref": uso da interação DSEQ-C02. Uma falha em qualquer INSERT desfaz tudo: não fica rodada aberta pela metade (UC08, 5a).
+  Contrato: CO-02. Classes: DCLA-B04. Tabelas: RODADA, RODADA_PARTICIPANTE, RODADA_COMPETENCIA, AVALIACAO, NOTIFICACAO, EVENTO_AUDITORIA.
+endlegend
+@enduml
