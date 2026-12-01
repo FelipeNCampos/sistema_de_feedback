@@ -1,0 +1,106 @@
+@startuml dcla-b02-feedback
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B02 — Classes do componente Feedback (CMP-B02)
+
+package "Apresentação" {
+  class FeedbackController <<controlador>> {
+    + criar(corpo: FeedbackCmd): Resposta
+    + obter(id: UUID): Resposta
+    + comentar(id: UUID, corpo: ComentarioCmd): Resposta
+    + agendarConversa(corpo: ConversaCmd): Resposta
+  }
+}
+
+package "Aplicação" {
+  class FeedbackService <<serviço de aplicação>> {
+    + criarFeedback(cmd: FeedbackCmd, ctx): FeedbackCriado
+    + obterFeedback(id: UUID): FeedbackResumo
+    + consultarComComentarios(id: UUID, ctx): FeedbackDTO
+    + comentar(idFeedback: UUID, texto: String, ctx): UUID
+    + agendarConversa(cmd: ConversaCmd, ctx): UUID
+    + gerarLembretes(agora: OffsetDateTime): void
+  }
+}
+
+package "Domínio" {
+  class Feedback <<entidade>> {
+    - id: UUID
+    - idEmissor: UUID
+    - idReceptor: UUID
+    - tipo: TipoFeedback
+    - fato: String
+    - texto: String
+    - idCompetencia: UUID
+    - idRodadaOrigem: UUID
+    - criadoEm: OffsetDateTime
+    + {static} criar(emissor, receptor, cmd, agora): Feedback
+    + comentar(idAutor: UUID, texto: String, agora): Comentario
+  }
+  class Comentario <<entidade>> {
+    - id: UUID
+    - idAutor: UUID
+    - texto: String
+    - criadoEm: OffsetDateTime
+  }
+  class ConversaAgendada <<entidade>> {
+    - id: UUID
+    - idGestor: UUID
+    - idParticipante: UUID
+    - dataHora: OffsetDateTime
+    - assunto: String
+    + {static} agendar(gestor, participante, cmd, agora): ConversaAgendada
+    + janelaDeLembrete(agora): Optional<String>
+  }
+  enum TipoFeedback <<enumeração>> {
+    POSITIVO
+    CONSTRUTIVO
+  }
+  interface FeedbackRepository <<interface de repositório>> {
+    + inserir(f: Feedback): void
+    + buscar(id: UUID): Optional<Feedback>
+    + inserirComentario(c: Comentario): void
+    + listarComentarios(idFeedback: UUID): List<Comentario>
+  }
+  interface ConversaRepository <<interface de repositório>> {
+    + inserir(c: ConversaAgendada): void
+    + listarNaJanela(de, ate: OffsetDateTime): List<ConversaAgendada>
+  }
+}
+
+package "Persistência" {
+  class FeedbackRepositorySql <<repositório SQL>>
+  class ConversaRepositorySql <<repositório SQL>>
+}
+
+package "Outros componentes" {
+  interface "IAutorizacao (CMP-B07)" as IAUTZ
+  interface "ICadastros (CMP-B01)" as ICAD
+  interface "INotificacao (CMP-B08)" as INOT
+  interface "IAuditoria (CMP-B10)" as IAUD
+}
+interface "IFeedback, ILembrete\n(fornecidas)" as IFORN
+
+FeedbackController -down-> FeedbackService
+FeedbackController .right.> IAUTZ
+FeedbackService .up.|> IFORN
+FeedbackService .right.> ICAD
+FeedbackService .right.> INOT
+FeedbackService .right.> IAUD
+FeedbackService -down-> FeedbackRepository
+FeedbackService -down-> ConversaRepository
+FeedbackService .down.> Feedback : <<create>>
+Feedback "1" *-- "0..*" Comentario
+Feedback --> TipoFeedback
+ConversaAgendada "0..*" --> "0..1" Feedback : motivada por >
+
+FeedbackRepositorySql .up.|> FeedbackRepository
+ConversaRepositorySql .up.|> ConversaRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Losango cheio: composição.
+  Tracejado com triângulo: realização de interface. Tracejado com seta aberta: dependência. "ctx": ContextoAutorizado (DCLA-B07).
+  Feedback e Comentario não têm método de alteração: são somente inclusão (RN02, RI01). Feedback.criar aplica RN01 e RI03.
+  Tabelas: FEEDBACK, COMENTARIO, CONVERSA_AGENDADA (EOBD-02).
+endlegend
+@enduml

@@ -1,0 +1,74 @@
+@startuml dseq-o01-autenticar
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-O01 — Operação AutenticacaoService.autenticar (UC01; refina DSEQ-C01)
+
+participant "Cliente de API\n(CMP-F09)" as API
+box "CMP-B06 Autenticação e Sessão" #FFFFFF
+  participant ":SessaoController" as SC
+  participant ":AutenticacaoService" as AS
+  participant ":ContaLoginRepositorySql" as CLR
+  participant "conta:ContaLogin" as CL
+  participant ":VerificadorArgon2id" as VER
+  participant "s:Sessao" as S
+  participant ":SessaoRepositorySql" as SR
+end box
+participant "Auditoria\n(CMP-B10)" as AUD
+database "BD Feedback" as BD
+
+API -> SC : POST /api/sessao {email, senha}\n(cookie SF_SESSAO antigo, se houver)
+SC -> AS : autenticar(email, senha, idSessaoAnterior)
+group transação (MEC10)
+  AS -> CLR : buscarPorEmail(lower(trim(email)))
+  CLR -> BD : SELECT u.id, u.perfil, u.ativo, c.* FROM usuario u\nJOIN credencial c ON c.id_usuario = u.id\nWHERE u.email = ? FOR UPDATE OF c
+  CLR --> AS : Optional<ContaLogin>
+  alt conta inexistente
+    AS -> VER : confere(senha, verificadorFicticio)\n(mesmo tempo de resposta, MEC05)
+    AS --> SC : CredenciaisInvalidasException
+  else conta encontrada
+    AS -> CL : podeAutenticar(agora)
+    note right of CL : ativo e credencial.estaBloqueada(agora) = falso
+    alt conta inativa ou bloqueada (bloqueada_ate > agora)
+      AS --> SC : CredenciaisInvalidasException
+    else
+      AS -> VER : confere(senha, verificador, parametros)
+      alt senha confere
+        AS -> CL : credencial.registrarSucesso()
+        AS -> CLR : salvarCredencial(c)
+        CLR -> BD : UPDATE credencial SET tentativas_falhas = 0,\nbloqueada_ate = NULL WHERE id_usuario = ?
+        opt idSessaoAnterior presente (fixação de sessão, Seção 4.5.2)
+          AS -> SR : excluir(idSessaoAnterior)
+          SR -> BD : DELETE FROM sessao WHERE id = ?
+        end
+        create S
+        AS -> S : abrir(idUsuario, gerador, agora)
+        note right of S : id e token_csrf com 32 bytes aleatórios;\nexpira_em = agora + 8 h (RNF34)
+        AS -> SR : inserir(s)
+        SR -> BD : INSERT INTO sessao (id, id_usuario, token_csrf,\ncriada_em, ultimo_acesso_em, expira_em)
+        AS -> AUD : registrar(LOGIN, "USUARIO", idUsuario)
+        AUD -> BD : INSERT INTO evento_auditoria
+        AS --> SC : SessaoCriada {idSessao, tokenCsrf, perfil}
+      else senha não confere
+        AS -> CL : bloqueou = credencial.registrarFalha(agora)
+        note right of CL : tentativas_falhas + 1; na 5ª,\nbloqueada_ate = agora + 15 min (RNF23)
+        AS -> CLR : salvarCredencial(c)
+        CLR -> BD : UPDATE credencial SET tentativas_falhas = ?,\nbloqueada_ate = ? WHERE id_usuario = ?
+        AS -> AUD : registrar(bloqueou ? BLOQUEIO : FALHA_LOGIN,\n"USUARIO", idUsuario)
+        AUD -> BD : INSERT INTO evento_auditoria
+        AS --> SC : CredenciaisInvalidasException
+      end
+    end
+  end
+end
+alt SessaoCriada
+  SC --> API : 200 {perfil, tokenCsrf}\nSet-Cookie: SF_SESSAO=id; HttpOnly; Secure;\nSameSite=Lax; Path=/; Max-Age=28800
+else CredenciaisInvalidasException
+  SC --> API : 401 "e-mail ou senha inválidos"
+end
+
+legend bottom left
+  Notação: UML 2.5.1 (sequência). Seta cheia: chamada síncrona; tracejada: retorno.
+  "group transação": as gravações são confirmadas juntas; a falha de senha também é gravada (commit) antes do 401.
+  Contrato: CO-01. Classes: DCLA-B06. Tabelas: USUARIO, CREDENCIAL, SESSAO, EVENTO_AUDITORIA (EOBD-01, EOBD-04).
+endlegend
+@enduml

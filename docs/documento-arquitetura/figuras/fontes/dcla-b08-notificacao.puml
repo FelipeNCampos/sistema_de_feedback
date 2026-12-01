@@ -1,0 +1,89 @@
+@startuml dcla-b08-notificacao
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B08 — Classes do componente Notificação (CMP-B08)
+
+package "Apresentação" {
+  class NotificacaoController <<controlador>> {
+    + listarNaoLidas(): Resposta
+    + marcarComoLida(id: UUID): Resposta
+  }
+}
+
+package "Aplicação" {
+  class NotificacaoService <<serviço de aplicação>> {
+    + notificar(destinatarios: List<UUID>, tipo, referencia: Referencia, chaveEnvio: String): void
+    + listarNaoLidas(ctx): List<NotificacaoDTO>
+    + marcarComoLida(id: UUID, ctx): void
+  }
+}
+
+package "Domínio" {
+  class Notificacao <<entidade>> {
+    - id: UUID
+    - idDestinatario: UUID
+    - tipo: TipoNotificacao
+    - mensagem: String
+    - entidadeRef: String
+    - idRef: UUID
+    - chaveEnvio: String
+    - criadoEm: OffsetDateTime
+    - lidaEm: OffsetDateTime
+    + {static} para(idDestinatario, tipo, ref, chave, mensagem): Notificacao
+    + marcarLida(agora: OffsetDateTime): void
+  }
+  class Referencia <<valor>> {
+    - entidade: String
+    - id: UUID
+  }
+  class MensagemNotificacao <<serviço de domínio>> {
+    + montar(tipo: TipoNotificacao, ref: Referencia): String
+  }
+  enum TipoNotificacao <<enumeração>> {
+    NOVO_FEEDBACK
+    NOVO_COMENTARIO
+    CONVERSA_AGENDADA
+    LEMBRETE_CONVERSA
+    PLANO_CRIADO
+    PLANO_ENCERRADO
+    LEMBRETE_CHECKIN
+    RODADA_ABERTA
+    PRAZO_RODADA
+    RESULTADO_RODADA
+  }
+  interface NotificacaoRepository <<interface de repositório>> {
+    + inserirIgnorandoRepetidas(lista: List<Notificacao>): int
+    + listarNaoLidas(idDestinatario: UUID): List<Notificacao>
+    + buscar(id: UUID): Notificacao
+    + atualizar(n: Notificacao): void
+  }
+}
+
+package "Persistência" {
+  class NotificacaoRepositorySql <<repositório SQL>> {
+    INSERT ... ON CONFLICT (chave_envio) DO NOTHING
+  }
+}
+
+package "Outros componentes" {
+  interface "IAutorizacao (CMP-B07)" as IAUTZ
+}
+interface "INotificacao\n(exigida por CMP-B02, B03, B04)" as INOT
+
+NotificacaoController -down-> NotificacaoService
+NotificacaoController .right.> IAUTZ
+NotificacaoService .up.|> INOT
+NotificacaoService -down-> NotificacaoRepository
+NotificacaoService -down-> MensagemNotificacao
+NotificacaoService .down.> Notificacao : <<create>>
+Notificacao --> TipoNotificacao
+Notificacao --> Referencia
+NotificacaoRepositorySql .up.|> NotificacaoRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Tracejado com triângulo: realização.
+  Tracejado com seta aberta: dependência. "ctx": ContextoAutorizado (DCLA-B07).
+  A chave de cada aviso é chaveEnvio + ":" + idDestinatario, única na tabela (RI10): repetição do Agendador é ignorada.
+  A mensagem nunca copia o fato nem o texto do feedback (DDC). Tabela: NOTIFICACAO (EOBD-04).
+endlegend
+@enduml

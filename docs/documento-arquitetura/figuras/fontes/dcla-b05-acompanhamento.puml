@@ -1,0 +1,94 @@
+@startuml dcla-b05-acompanhamento
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B05 — Classes do componente Acompanhamento (CMP-B05)
+
+package "Apresentação" {
+  class AcompanhamentoController <<controlador>> {
+    + meuDesenvolvimento(): Resposta
+    + meuTime(idTime: UUID): Resposta
+    + historico(idUsuario: UUID, filtro: FiltroHistorico, pagina: int): Resposta
+    + evolucao(idUsuario: UUID, idCompetencia: UUID): Resposta
+  }
+}
+
+package "Aplicação" {
+  class AcompanhamentoService <<serviço de aplicação>> {
+    + montarMeuDesenvolvimento(ctx): PainelMeuDesenvolvimento
+    + montarMeuTime(idTime: UUID, ctx): PainelMeuTime
+    + consultarHistorico(idUsuario, filtro, pagina, ctx): Pagina<ItemHistorico>
+    + serieEvolucao(idUsuario, idCompetencia, ctx): List<PontoEvolucao>
+  }
+}
+
+package "Domínio (modelos de leitura)" {
+  class PainelMeuDesenvolvimento <<valor>> {
+    - feedbacksRecentes: List<ItemHistorico>
+    - planosAtivos: List<ResumoPlano>
+    - proximasConversas: List<ResumoConversa>
+    - medias: Map<String, BigDecimal>
+  }
+  class PainelMeuTime <<valor>> {
+    - membros: List<SituacaoMembro>
+    - semFeedbackHa6Meses: List<UUID>
+    - planosAtrasados: List<ResumoPlano>
+  }
+  class ItemHistorico <<valor>> {
+    - tipo: String
+    - data: OffsetDateTime
+    - resumo: String
+    - idRegistro: UUID
+  }
+  class PontoEvolucao <<valor>> {
+    - idRodada: UUID
+    - data: LocalDate
+    - autoavaliacao: BigDecimal
+    - mediaOutros: BigDecimal
+  }
+  class FiltroHistorico <<valor>> {
+    - de: LocalDate
+    - ate: LocalDate
+    - idCompetencia: UUID
+  }
+  class "Pagina<T>" as Pagina <<valor>> {
+    - itens: List<T>
+    - numero: int
+    - tamanho: int (máx. 50)
+    - total: long
+  }
+  interface ConsultasPainelRepository <<interface de repositório>> {
+    + resumoDoColaborador(idUsuario: UUID): PainelMeuDesenvolvimento
+    + resumoDoTime(idTime: UUID, hoje: LocalDate): PainelMeuTime
+    + historico(idUsuario, filtro, pagina): Pagina<ItemHistorico>
+    + evolucao(idUsuario, idCompetencia): List<PontoEvolucao>
+  }
+}
+
+package "Persistência" {
+  class ConsultasPainelSql <<repositório SQL>> {
+    consultas agregadas e paginadas (MEC13)
+  }
+}
+
+package "Outros componentes" {
+  interface "IAutorizacao (CMP-B07)" as IAUTZ
+}
+
+AcompanhamentoController -down-> AcompanhamentoService
+AcompanhamentoController .right.> IAUTZ
+AcompanhamentoService -down-> ConsultasPainelRepository
+ConsultasPainelRepository ..> PainelMeuDesenvolvimento
+ConsultasPainelRepository ..> PainelMeuTime
+ConsultasPainelRepository ..> Pagina
+ConsultasPainelRepository ..> PontoEvolucao
+Pagina o-- ItemHistorico
+AcompanhamentoController ..> FiltroHistorico
+ConsultasPainelSql .up.|> ConsultasPainelRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação. Losango vazio: agregação.
+  Tracejado com triângulo: realização de interface. Tracejado com seta aberta: dependência. "ctx": ContextoAutorizado (DCLA-B07).
+  Componente só de leitura: não tem entidade própria nem grava (CRUD da Seção 5.3.5). A série de evolução junta as rodadas
+  por RODADA_COMPETENCIA.id_competencia_origem (MEC11). Lê FEEDBACK, PLANO_ACAO, CONVERSA_AGENDADA, RODADA, AVALIACAO, RESPOSTA_AVALIACAO.
+endlegend
+@enduml

@@ -1,0 +1,107 @@
+@startuml dcla-b06-autenticacao
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B06 — Classes do componente Autenticação e Sessão (CMP-B06)
+
+package "Apresentação" {
+  class SessaoController <<controlador>> {
+    + entrar(corpo: CredenciaisCmd): Resposta
+    + sair(idSessao: String): Resposta
+  }
+}
+
+package "Aplicação" {
+  class AutenticacaoService <<serviço de aplicação>> {
+    + autenticar(email, senha, idSessaoAnterior: Optional<String>): SessaoCriada
+    + encerrarSessao(idSessao: String): void
+    + validarSessao(idSessao, tokenCsrf, metodo): ContextoUsuario
+    + encerrarSessoes(idUsuario: UUID): void
+  }
+}
+
+package "Domínio" {
+  class ContaLogin <<entidade>> {
+    - idUsuario: UUID
+    - perfil: Perfil
+    - ativo: boolean
+    - credencial: Credencial
+    + podeAutenticar(agora: OffsetDateTime): boolean
+  }
+  class Credencial <<entidade>> {
+    - verificadorSenha: String
+    - parametrosDerivacao: String
+    - tentativasFalhas: int
+    - bloqueadaAte: OffsetDateTime
+    + estaBloqueada(agora: OffsetDateTime): boolean
+    + registrarFalha(agora: OffsetDateTime): boolean
+    + registrarSucesso(): void
+  }
+  class Sessao <<entidade>> {
+    - id: String
+    - idUsuario: UUID
+    - tokenCsrf: String
+    - criadaEm: OffsetDateTime
+    - ultimoAcessoEm: OffsetDateTime
+    - expiraEm: OffsetDateTime
+    + {static} abrir(idUsuario, gerador, agora): Sessao
+    + estaExpirada(agora: OffsetDateTime): boolean
+    + registrarAcesso(agora: OffsetDateTime): void
+  }
+  class ContextoUsuario <<valor>> {
+    - idUsuario: UUID
+    - perfil: Perfil
+  }
+  interface VerificadorSenha <<porta>> {
+    + confere(senha, verificador, parametros): boolean
+  }
+  interface GeradorToken <<porta>> {
+    + gerar(bytes: int): String
+  }
+  interface ContaLoginRepository <<interface de repositório>> {
+    + buscarPorEmail(email: String): Optional<ContaLogin>
+    + salvarCredencial(c: Credencial): void
+  }
+  interface SessaoRepository <<interface de repositório>> {
+    + inserir(s: Sessao): void
+    + buscar(id: String): Optional<Sessao>
+    + atualizarAcesso(s: Sessao): void
+    + excluir(id: String): void
+    + excluirDoUsuario(idUsuario: UUID): void
+  }
+}
+
+package "Persistência e infraestrutura" {
+  class ContaLoginRepositorySql <<repositório SQL>>
+  class SessaoRepositorySql <<repositório SQL>>
+  class VerificadorArgon2id <<adaptador>>
+  class GeradorTokenSeguro <<adaptador>>
+}
+
+package "Outros componentes" {
+  interface "IAuditoria (CMP-B10)" as IAUD
+}
+interface "IAutenticacao\n(exigida por CMP-B01 e CMP-B07)" as IAUT
+
+SessaoController -down-> AutenticacaoService
+AutenticacaoService .up.|> IAUT
+AutenticacaoService .right.> IAUD
+AutenticacaoService -down-> ContaLoginRepository
+AutenticacaoService -down-> SessaoRepository
+AutenticacaoService -down-> VerificadorSenha
+AutenticacaoService .down.> Sessao : <<create>>
+AutenticacaoService .down.> ContextoUsuario : <<create>>
+Sessao ..> GeradorToken
+ContaLogin "1" *-- "1" Credencial
+
+ContaLoginRepositorySql .up.|> ContaLoginRepository
+SessaoRepositorySql .up.|> SessaoRepository
+VerificadorArgon2id .up.|> VerificadorSenha
+GeradorTokenSeguro .up.|> GeradorToken
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Losango cheio: composição.
+  Tracejado com triângulo: realização de interface. Tracejado com seta aberta: dependência.
+  <<porta>>: interface do domínio implementada por um <<adaptador>> de infraestrutura (Argon2id, MEC05; gerador criptográfico, MEC06).
+  ContaLogin é a visão de leitura de USUARIO (perfil, ativo) com a CREDENCIAL. Tabelas: USUARIO, CREDENCIAL, SESSAO (EOBD-01, EOBD-04).
+endlegend
+@enduml

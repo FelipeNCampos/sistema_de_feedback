@@ -1,0 +1,13 @@
+' Convenções comuns dos diagramas de classes do Nível 4 (DCLA-B01 a B11, DCLA-F01 a F03).
+' Autor: Gabriel Tessarolo (Seção 5.4).
+skinparam classAttributeIconSize 0
+skinparam ClassFontSize 12
+skinparam ClassAttributeFontSize 11
+skinparam ClassStereotypeFontSize 10
+skinparam PackageFontSize 12
+skinparam PackageStyle rectangle
+skinparam nodesep 25
+skinparam ranksep 40
+hide empty members
+hide circle
+set separator none

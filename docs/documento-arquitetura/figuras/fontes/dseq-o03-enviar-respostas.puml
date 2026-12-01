@@ -1,0 +1,73 @@
+@startuml dseq-o03-enviar-respostas
+!include estilo.iuml
+!include seq-comum.iuml
+title DSEQ-O03 — Operação RodadaService.enviarRespostas (UC09; refina DSEQ-C09)
+
+participant "Cliente de API\n(CMP-F09)" as API
+box "CMP-B04 Rodada de Avaliação" #FFFFFF
+  participant ":RodadaController" as RC
+  participant ":RodadaService" as RS
+  participant ":RodadaRepositorySql" as RR
+  participant "r:Rodada" as R
+  participant ":AvaliacaoRepositorySql" as AR
+  participant "a:Avaliacao" as A
+end box
+participant "Autorização\n(CMP-B07)" as AUTZ
+participant "Auditoria\n(CMP-B10)" as AUD
+database "BD Feedback" as BD
+
+API -> RC : POST /api/rodadas/{id}/envio
+RC -> AUTZ : autorizar(idSessao, tokenCsrf, RODADA_RESPONDER, Alvo(RODADA, id))
+ref over AUTZ, BD : DSEQ-C02 — participante da rodada
+AUTZ --> RC : ctx
+RC -> RS : enviarRespostas(id, ctx)
+group transação (RNF19, MEC10)
+  RS -> RR : buscarPorId(id)
+  RR -> BD : SELECT rodada e rodada_competencia\nWHERE id = ? FOR SHARE
+  RR --> RS : r
+  RS -> R : aceitaRespostas(hoje)
+  alt status <> ABERTA ou hoje > prazo
+    RS --> RC : RodadaNaoAceitaRespostasException
+  else
+    RS -> AR : listarDoAvaliador(id, ctx.idUsuario)
+    AR -> BD : SELECT avaliacao e resposta_avaliacao\nWHERE id_rodada = ? AND id_avaliador = ? FOR UPDATE
+    AR --> RS : avaliacoes
+    alt todas já ENVIADA
+      RS --> RC : EnvioJaConcluidoException
+    else
+      loop para cada a em avaliacoes
+        RS -> A : estaCompleta(r.competencias)
+        note right of A : uma nota de 1 a 5 por competência\ne comentario_fatos preenchido (RI07)
+      end
+      alt alguma incompleta
+        RS --> RC : AvaliacaoIncompletaException {avaliadosPendentes}
+      else todas completas
+        loop para cada a em avaliacoes
+          RS -> A : enviar(agora)
+          note right of A : status ENVIADA; enviadaEm = agora
+        end
+        RS -> AR : marcarEnviadas(avaliacoes)
+        AR -> BD : UPDATE avaliacao SET status = 'ENVIADA', enviada_em = ?\nWHERE id = ANY(?) AND status <> 'ENVIADA'
+        loop para cada a em avaliacoes
+          RS -> AUD : registrar(ENVIAR, "AVALIACAO", a.id)
+          AUD -> BD : INSERT INTO evento_auditoria
+        end
+        RS --> RC : EnvioConcluido {quantidade}
+      end
+    end
+  end
+end
+alt EnvioConcluido (COMMIT)
+  RC --> API : 200 {quantidade}
+else RodadaNaoAceitaRespostas ou EnvioJaConcluido (ROLLBACK)
+  RC --> API : 409 {motivo}
+else AvaliacaoIncompleta (ROLLBACK)
+  RC --> API : 422 {avaliadosPendentes}
+end
+
+legend bottom left
+  Notação: UML 2.5.1 (sequência). Seta cheia: chamada síncrona; tracejada: retorno. "ref": uso da interação DSEQ-C02.
+  FOR SHARE impede que o Agendador encerre a rodada no meio do envio; FOR UPDATE serializa um duplo clique (RNF19).
+  Depois do envio, o gatilho do RI01 recusa qualquer alteração. Contrato: CO-03. Classes: DCLA-B04. Tabelas: EOBD-03 e EVENTO_AUDITORIA.
+endlegend
+@enduml

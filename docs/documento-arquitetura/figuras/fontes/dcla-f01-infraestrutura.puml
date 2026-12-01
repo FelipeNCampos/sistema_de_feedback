@@ -1,0 +1,77 @@
+@startuml dcla-f01-infraestrutura
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-F01 — Classes do Shell da SPA, da Central de Notificações e do Cliente de API (CMP-F01, F08, F09)
+
+package "CMP-F01 Shell da SPA" {
+  class ShellApp <<tela>> {
+    - perfil: Perfil
+    + iniciar(): Promise<void>
+    + montarMenu(perfil: Perfil): ItemMenu[]
+    + navegar(rota: string): void
+  }
+  class Roteador <<serviço>> {
+    + registrar(rota: string, tela: FabricaTela): void
+    + resolver(url: string): FabricaTela
+  }
+  class ItemMenu <<modelo>> {
+    + rotulo: string
+    + rota: string
+    + perfis: Perfil[]
+  }
+}
+
+package "CMP-F08 Central de Notificações" {
+  class CentralNotificacoes <<tela>> {
+    - intervaloMs: number = 60000
+    + iniciarConsultaPeriodica(): void
+    + atualizar(): Promise<void>
+    + abrir(n: NotificacaoModelo): Promise<void>
+  }
+  class NotificacaoModelo <<modelo>> {
+    + id: string
+    + tipo: string
+    + mensagem: string
+    + entidadeRef: string
+    + idRef: string
+  }
+}
+
+package "CMP-F09 Cliente de API" {
+  class ClienteApi <<serviço de API>> {
+    - base: string = "/api"
+    + get<T>(caminho: string): Promise<T>
+    + post<T>(caminho: string, corpo: object): Promise<T>
+    + put<T>(caminho: string, corpo: object): Promise<T>
+    + patch<T>(caminho: string, corpo: object): Promise<T>
+    + delete(caminho: string): Promise<void>
+  }
+  class TokenCsrf <<serviço>> {
+    + guardar(token: string): void
+    + obter(): string
+  }
+  class ErroApi <<modelo>> {
+    + status: number
+    + campo: string
+    + motivo: string
+  }
+}
+
+interface "API HTTP/JSON /api/*\n(Back-end, DCMP-02 e DCMP-03)" as IAPI
+
+ShellApp --> Roteador
+ShellApp --> "0..*" ItemMenu
+ShellApp --> CentralNotificacoes : exibe
+CentralNotificacoes ..> NotificacaoModelo
+CentralNotificacoes --> ClienteApi
+CentralNotificacoes ..> ShellApp : navegar(rota do registro)
+ClienteApi --> TokenCsrf
+ClienteApi ..> ErroApi : <<create>>
+ClienteApi ..> IAPI : HTTPS, mesma origem
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos TypeScript. Seta sólida: associação navegável. Tracejado: dependência.
+  O cookie de sessão é HttpOnly: o script não o lê; o navegador o anexa. ClienteApi envia o cabeçalho X-CSRF-Token
+  em POST, PUT e PATCH (MEC06). Em 401, o Shell leva ao login. Perfil: COLABORADOR, GESTOR, RH (DCLA-B01).
+endlegend
+@enduml

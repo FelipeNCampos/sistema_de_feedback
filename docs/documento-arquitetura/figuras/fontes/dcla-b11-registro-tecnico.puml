@@ -1,0 +1,58 @@
+@startuml dcla-b11-registro-tecnico
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B11 — Classes do componente Registro técnico (CMP-B11)
+
+package "Apresentação" {
+  class FiltroRegistroRequisicao <<filtro HTTP>> {
+    + antes(requisicao): void
+    + depois(requisicao, resposta, duracaoMs: long): void
+    + aoFalhar(requisicao, erro: Throwable): void
+  }
+}
+
+package "Aplicação" {
+  class RegistroTecnico <<serviço de aplicação>> {
+    + registrar(linha: LinhaLog): void
+    + registrarErro(idRequisicao: String, erro: Throwable): void
+  }
+  class GeradorIdRequisicao <<serviço>> {
+    + novo(): String
+  }
+}
+
+package "Domínio" {
+  class LinhaLog <<valor>> {
+    - instante: OffsetDateTime
+    - idRequisicao: String
+    - metodo: String
+    - rota: String
+    - status: int
+    - duracaoMs: long
+    - idUsuario: UUID
+    + {static} de(requisicao, resposta, duracaoMs): LinhaLog
+  }
+  interface SaidaLog <<porta>> {
+    + escrever(linha: LinhaLog): void
+  }
+}
+
+package "Infraestrutura" {
+  class SaidaPadraoJson <<adaptador>> {
+    escreve uma linha JSON na saída do contêiner
+  }
+}
+
+FiltroRegistroRequisicao --> RegistroTecnico
+FiltroRegistroRequisicao --> GeradorIdRequisicao
+RegistroTecnico -down-> SaidaLog
+RegistroTecnico ..> LinhaLog
+SaidaPadraoJson .up.|> SaidaLog
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Tracejado com triângulo: realização.
+  Tracejado com seta aberta: dependência. O filtro envolve toda requisição /api/* (DSEQ-C02).
+  LinhaLog só tem os campos do MEC16: nunca corpo, senha, cookie, token ou texto de feedback (RNF28).
+  Não acessa o BD Feedback: escreve no log técnico do DIMP-01. O idRequisicao liga o log à auditoria (MEC09).
+endlegend
+@enduml

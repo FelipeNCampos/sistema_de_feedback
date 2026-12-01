@@ -1,0 +1,134 @@
+@startuml dcla-b01-cadastros
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B01 — Classes do componente Cadastros (CMP-B01)
+
+package "Apresentação" {
+  class CadastrosController <<controlador>> {
+    + criarUsuario(corpo: UsuarioCmd): Resposta
+    + alterarUsuario(id: UUID, corpo: UsuarioCmd): Resposta
+    + criarTime(corpo: TimeCmd): Resposta
+    + alterarTime(id: UUID, corpo: TimeCmd): Resposta
+    + criarCompetencia(corpo: CompetenciaCmd): Resposta
+    + vincularCompetenciaCargo(id, idCargo, corpo): Resposta
+    + atribuirCompetenciaEspecifica(idUsuario, corpo): Resposta
+  }
+}
+
+package "Aplicação" {
+  class CadastrosService <<serviço de aplicação>> {
+    + criarUsuario(cmd: UsuarioCmd, ctx): UUID
+    + desativarUsuario(id: UUID, ctx): void
+    + definirGestor(idTime: UUID, idGestor: UUID, ctx): void
+    + vincularCompetenciaCargo(idCompetencia, idCargo, ativo, ctx): void
+    + atribuirCompetenciaEspecifica(idColaborador, idCompetencia, ctx): UUID
+    + obterUsuarioAtivo(id: UUID): UsuarioResumo
+    + listarMembrosAtivos(idTime: UUID): List<UsuarioResumo>
+    + obterCompetencias(ids: List<UUID>): List<Competencia>
+    + anonimizarExpirados(limite: OffsetDateTime): int
+  }
+}
+
+package "Domínio" {
+  class Usuario <<entidade>> {
+    - id: UUID
+    - nome: String
+    - email: String
+    - perfil: Perfil
+    - idCargo: UUID
+    - idTime: UUID
+    - ativo: boolean
+    - desativadoEm: OffsetDateTime
+    - anonimizadoEm: OffsetDateTime
+    + desativar(agora: OffsetDateTime): void
+    + anonimizar(pseudonimo: String, agora): void
+  }
+  class Time <<entidade>> {
+    - id: UUID
+    - nome: String
+    - idGestor: UUID
+    - ativo: boolean
+    + definirGestor(gestor: Usuario): void
+  }
+  class Cargo <<entidade>> {
+    - id: UUID
+    - nome: String
+    - ativo: boolean
+  }
+  class Competencia <<entidade>> {
+    - id: UUID
+    - nome: String
+    - descricao: String
+    - indicadorSugerido: String
+    - ativo: boolean
+    + desativar(): void
+  }
+  class CompetenciaEspecifica <<entidade>> {
+    - id: UUID
+    - idColaborador: UUID
+    - idGestor: UUID
+    - ativo: boolean
+  }
+  enum Perfil <<enumeração>> {
+    COLABORADOR
+    GESTOR
+    RH
+  }
+  interface UsuarioRepository <<interface de repositório>> {
+    + inserir(u: Usuario, credencialInicial: String): void
+    + buscar(id: UUID): Usuario
+    + listarAtivosDoTime(idTime: UUID): List<Usuario>
+    + listarDesativadosAntesDe(limite): List<Usuario>
+    + atualizar(u: Usuario): void
+  }
+  interface OrganizacaoRepository <<interface de repositório>> {
+    + buscarTime(id: UUID): Time
+    + buscarTimeGerido(idGestor: UUID): Optional<Time>
+    + salvarTime(t: Time): void
+  }
+  interface CompetenciaRepository <<interface de repositório>> {
+    + buscarAtivas(ids: List<UUID>): List<Competencia>
+    + salvarVinculoCargo(idCompetencia, idCargo, ativo): void
+    + inserirEspecifica(c: CompetenciaEspecifica): void
+  }
+}
+
+package "Persistência" {
+  class UsuarioRepositorySql <<repositório SQL>>
+  class OrganizacaoRepositorySql <<repositório SQL>>
+  class CompetenciaRepositorySql <<repositório SQL>>
+}
+
+package "Outros componentes" {
+  interface "IAutorizacao (CMP-B07)" as IAUTZ
+  interface "IAutenticacao (CMP-B06)" as IAUT
+  interface "IAuditoria (CMP-B10)" as IAUD
+}
+interface "ICadastros, IRetencao\n(fornecidas)" as IFORN
+
+CadastrosController -down-> CadastrosService
+CadastrosController .right.> IAUTZ
+CadastrosService .up.|> IFORN
+CadastrosService .right.> IAUT
+CadastrosService .right.> IAUD
+CadastrosService -down-> UsuarioRepository
+CadastrosService -down-> OrganizacaoRepository
+CadastrosService -down-> CompetenciaRepository
+Usuario "0..*" --> "1" Cargo
+Usuario "0..*" --> "0..1" Time : lotado em >
+Time "0..*" --> "0..1" Usuario : gestor >
+Usuario --> Perfil
+CompetenciaEspecifica "0..*" --> "1" Competencia
+Cargo "0..*" -- "0..*" Competencia : competências fixas >
+
+UsuarioRepositorySql .up.|> UsuarioRepository
+OrganizacaoRepositorySql .up.|> OrganizacaoRepository
+CompetenciaRepositorySql .up.|> CompetenciaRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Seta sólida: associação navegável. Tracejado com triângulo: realização de interface.
+  Tracejado com seta aberta: dependência. "ctx" é o ContextoAutorizado (DCLA-B07).
+  ICadastros: obterUsuarioAtivo, listarMembrosAtivos, obterCompetencias. IRetencao: anonimizarExpirados (chamada pelo Agendador).
+  Tabelas: USUARIO, CREDENCIAL (só a inclusão inicial), TIME, CARGO, COMPETENCIA, COMPETENCIA_CARGO, COMPETENCIA_ESPECIFICA (EOBD-01).
+endlegend
+@enduml

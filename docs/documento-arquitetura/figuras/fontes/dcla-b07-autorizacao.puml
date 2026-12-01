@@ -1,0 +1,74 @@
+@startuml dcla-b07-autorizacao
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-B07 — Classes do componente Autorização (CMP-B07)
+
+package "Aplicação" {
+  class AutorizacaoService <<serviço de aplicação>> {
+    + autorizar(idSessao, tokenCsrf, acao: Acao, alvo: Alvo): ContextoAutorizado
+  }
+}
+
+package "Domínio" {
+  class PoliticaAcesso <<serviço de domínio>> {
+    + permitePerfil(perfil: Perfil, acao: Acao): boolean
+    + permiteEscopo(ctx: ContextoUsuario, acao: Acao, vinculo: VinculoAlvo): boolean
+  }
+  class Alvo <<valor>> {
+    - entidade: String
+    - id: UUID
+  }
+  class VinculoAlvo <<valor>> {
+    - idEmissor: UUID
+    - idReceptor: UUID
+    - idGestorDoTime: UUID
+    - participantes: Set<UUID>
+  }
+  class ContextoAutorizado <<valor>> {
+    - idUsuario: UUID
+    - perfil: Perfil
+    - idRequisicao: String
+    + ehGestorDe(idTime: UUID): boolean
+  }
+  enum Acao <<enumeração>> {
+    FEEDBACK_CRIAR
+    FEEDBACK_LER
+    PLANO_CRIAR
+    PLANO_ENCERRAR
+    RODADA_ABRIR
+    RODADA_RESPONDER
+    RODADA_RESULTADO
+    CADASTRO_MANTER
+    ...
+  }
+  interface VinculoRepository <<interface de repositório>> {
+    + buscarVinculo(alvo: Alvo): Optional<VinculoAlvo>
+  }
+}
+
+package "Persistência" {
+  class VinculoRepositorySql <<repositório SQL>>
+}
+
+package "Outros componentes" {
+  interface "IAutenticacao (CMP-B06)" as IAUT
+}
+interface "IAutorizacao\n(exigida por CMP-B01 a B05 e B08)" as IAUTZ
+
+AutorizacaoService .up.|> IAUTZ
+AutorizacaoService .right.> IAUT : validarSessao
+AutorizacaoService -down-> PoliticaAcesso
+AutorizacaoService -down-> VinculoRepository
+AutorizacaoService .down.> ContextoAutorizado : <<create>>
+PoliticaAcesso ..> Acao
+PoliticaAcesso ..> VinculoAlvo
+VinculoRepository ..> Alvo
+VinculoRepositorySql .up.|> VinculoRepository
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos Java. Tracejado com triângulo: realização. Tracejado com seta aberta: dependência.
+  Sem camada de apresentação: o componente não tem rota HTTP e é chamado no início de toda operação (DSEQ-C02, MEC07).
+  Ordem: sessão (IAutenticacao) → perfil (RBAC; Gestor herda Colaborador) → escopo RN04. Na dúvida, nega (403).
+  Lê TIME, RODADA_PARTICIPANTE, FEEDBACK e PLANO_ACAO só para montar o VinculoAlvo (Seção 5.3.5).
+endlegend
+@enduml

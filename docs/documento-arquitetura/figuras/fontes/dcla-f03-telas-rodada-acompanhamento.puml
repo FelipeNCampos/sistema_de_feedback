@@ -1,0 +1,76 @@
+@startuml dcla-f03-telas-rodada-acompanhamento
+!include estilo.iuml
+!include dcla-comum.iuml
+title DCLA-F03 — Classes das Telas de Rodada, de Acompanhamento e de Cadastro (CMP-F05, F06, F07)
+
+package "CMP-F05 Telas de Rodada" {
+  class TelaNovaRodada <<tela>> {
+    + abrir(): Promise<void>
+  }
+  class TelaResponderRodada <<tela>> {
+    + salvarEProxima(): Promise<void>
+    + confirmarEnvio(): Promise<void>
+  }
+  class TelaResultadoRodada <<tela>> {
+    + carregar(idRodada: string): Promise<void>
+  }
+  class RodadaApi <<serviço de API>> {
+    + abrirRodada(d: NovaRodada): Promise<RodadaAberta>
+    + minhasAvaliacoes(id: string): Promise<AvaliacaoForm[]>
+    + salvarRascunho(id: string, idAval: string, d: Rascunho): Promise<void>
+    + enviarRespostas(id: string): Promise<void>
+    + acompanhamento(id: string): Promise<Acompanhamento>
+    + resultado(id: string): Promise<Resultado>
+  }
+}
+
+package "CMP-F06 Telas de Acompanhamento" {
+  class TelaMeuDesenvolvimento <<tela>>
+  class TelaMeuTime <<tela>>
+  class TelaHistorico <<tela>> {
+    + filtrar(f: FiltroHistorico): Promise<void>
+    + proximaPagina(): Promise<void>
+    + adicionarCompetenciaEspecifica(id: string): Promise<void>
+  }
+  class AcompanhamentoApi <<serviço de API>> {
+    + meuDesenvolvimento(): Promise<PainelColaborador>
+    + meuTime(idTime: string): Promise<PainelTime>
+    + historico(idUsuario: string, f, pagina: number): Promise<Pagina>
+    + evolucao(idUsuario: string, idCompetencia: string): Promise<Ponto[]>
+  }
+}
+
+package "CMP-F07 Telas de Cadastro (RH)" {
+  class TelaUsuariosTimes <<tela>>
+  class TelaCompetencias <<tela>>
+  class CadastrosApi <<serviço de API>> {
+    + salvarUsuario(u: UsuarioForm): Promise<void>
+    + desativarUsuario(id: string): Promise<void>
+    + salvarTime(t: TimeForm): Promise<void>
+    + salvarCompetencia(c: CompetenciaForm): Promise<void>
+    + vincularCargo(id: string, idCargo: string, ativo: boolean): Promise<void>
+    + atribuirEspecifica(idUsuario: string, idCompetencia: string): Promise<void>
+  }
+}
+
+class "ClienteApi (CMP-F09)" as CLI <<serviço de API>>
+
+TelaNovaRodada --> RodadaApi
+TelaResponderRodada --> RodadaApi
+TelaResultadoRodada --> RodadaApi
+TelaMeuDesenvolvimento --> AcompanhamentoApi
+TelaMeuTime --> AcompanhamentoApi
+TelaHistorico --> AcompanhamentoApi
+TelaHistorico --> CadastrosApi : competência\nespecífica (RF05)
+TelaUsuariosTimes --> CadastrosApi
+TelaCompetencias --> CadastrosApi
+RodadaApi --> CLI
+AcompanhamentoApi --> CLI
+CadastrosApi --> CLI
+
+legend bottom left
+  Notação: UML 2.5.1 (classes); tipos TypeScript. Seta sólida: associação navegável.
+  Telas sem operação listada só carregam e exibem dados ao abrir. TelaResponderRodada mostra o aviso de anonimato
+  e o de que o sistema não é canal de denúncia (MEC17). Protótipos: Figuras 5.2-3, 5.2-4, 5.2-12 a 5.2-16 e 5.2-18.
+endlegend
+@enduml
