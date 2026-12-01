@@ -1,6 +1,6 @@
 # 1. Introdução {#sec-introducao}
 
-<!-- Autor: PESSOA 1. Revisor: a definir. -->
+<!-- Autor: Kezer dos Santos. Revisor: todos os integrantes. -->
 
 ## 1.1 Visão geral do documento {#sec-visao-geral}
 
@@ -117,7 +117,7 @@ A Tabela [-@tbl:estrutura] mostra as seções e a pergunta que cada uma responde
 
 # 2. Identificação dos stakeholders e suas preocupações {#sec-stakeholders-preocupacoes}
 
-<!-- Autor: PESSOA 1. Revisor: a definir. -->
+<!-- Autor: Kezer dos Santos. Revisor: todos os integrantes. -->
 
 ## 2.1 Usuários, operadores, adquirentes, proprietários, fornecedores, desenvolvedores e demais partes interessadas {#sec-stakeholders}
 
@@ -223,7 +223,7 @@ A Tabela [-@tbl:matriz-pre] liga cada preocupação à necessidade de negócio q
 
 # 3. Requisitos não funcionais e como são atendidos {#sec-rnf-atendimento}
 
-<!-- Autor: PESSOA 1. Revisor: a definir. -->
+<!-- Autor: Kezer dos Santos. Revisor: todos os integrantes. -->
 
 ## 3.1 Descrição dos requisitos não funcionais (ISO/IEC 25010) {#sec-rnf}
 
@@ -531,5 +531,5 @@ As decisões abaixo foram tomadas nesta seção para que a arquitetura pudesse s
 2. **Retenção (RNF25, MEC18).** Cinco anos depois da desativação, seguidos de anonimização. Substitui o RN12 do IEEE 830 v0.1 e fecha LAC01.
 3. **Direitos do titular (RNF02, MEC07).** Consulta pelo próprio usuário e correção pelo RH no UC02, sem caso de uso novo. Fecha LAC03.
 4. **Modelos de questionário (RF23 a RF26).** A linha de base v0.3 mantém modelos de questionário fora do escopo; o DCdu e a Seção 5.2 usam "Manter competências". RF23 a RF26 permanecem registrados como propostas para eventual revisão futura.
-5. **Novos requisitos.** RNF34 (sessão) e RNF35 (lembretes) devem ser incorporados à lista geral e à especificação suplementar.
+5. **Novos requisitos.** RNF34 (sessão) e RNF35 (lembretes) foram incorporados à especificação suplementar.
 6. **Produtos.** A escolha de servidor web, linguagem e framework do servidor de aplicação e SGBD é feita nas Seções 4 e 5.1 e deve respeitar MEC01 a MEC18.

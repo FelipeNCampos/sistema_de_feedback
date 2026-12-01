@@ -301,6 +301,8 @@ tr.inativo td { color: var(--mudo); }
 .perfil .sm { display: block; opacity: .8; }
 
 /* confirmação inline */
+.aviso-finalidade { background: var(--aviso-bg); color: var(--aviso); border-radius: 4px; padding: 12px 16px; margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
+.aviso-finalidade > div { flex: 1 1 320px; }
 .confirma { background: var(--aviso-bg); color: var(--aviso); border-radius: 4px; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; justify-content: space-between; }
 
 /* ---------- Celular ---------- */
@@ -651,6 +653,13 @@ var DADOS_INICIAIS = {
   }
   function inicio() { var p = perfil(); return p === 'gestor' ? '#/time' : p === 'rh' ? '#/usuarios' : '#/desenvolvimento'; }
 
+  // RNF02: aviso de finalidade no primeiro acesso de cada pessoa
+  function avisoFinalidade() {
+    if ((db.avisoVisto || {})[eu()]) return '';
+    return '<section class="aviso-finalidade" aria-label="Como seus dados são usados"><div><b>Como seus dados são usados.</b> O sistema guarda seu nome, e-mail, cargo e time, e os feedbacks, planos e avaliações de que você participa, só para acompanhar o desenvolvimento das pessoas. Cada registro é visto apenas por quem a regra permite: você, quem deu ou recebeu, a gestão do seu time e o RH. Para consultar ou corrigir seus dados cadastrais, fale com o RH.</div>' +
+      '<button class="btn pequeno" type="button" data-acao="avisoOk">Entendi</button></section>';
+  }
+
   function shell(tela) {
     var me = user(eu());
     var itens = menu();
@@ -687,7 +696,7 @@ var DADOS_INICIAIS = {
           '<button class="ib movel-sair" type="button" data-acao="sair" aria-label="Sair">' + ico('sair') + '</button>' +
           (ui.notifs ? '<div class="notifs" id="notifs"><h2>Notificações</h2><ul>' + lista + '</ul></div>' : '') +
         '</header>' +
-        '<main class="conteudo" id="conteudo" tabindex="-1">' + tela.html + '</main>' +
+        '<main class="conteudo" id="conteudo" tabindex="-1">' + avisoFinalidade() + tela.html + '</main>' +
       '</div>' +
       '<nav class="barra-movel" aria-label="Navegação">' + barra + '</nav>' +
     '</div>';
@@ -909,10 +918,12 @@ var DADOS_INICIAIS = {
         '<div class="campo"><label for="comp">Competência <span class="mu" style="font-weight:400">(opcional)</span></label><select id="comp" name="comp"></select>' +
           '<span class="ajuda">As competências do cargo da pessoa e as específicas dela.</span></div>' +
         '<div id="confirma-cancelar" class="confirma" hidden><span>Descartar o que você escreveu?</span><span class="botoes"><button class="btn pequeno" type="button" data-acao="continuar">Continuar editando</button><button class="btn p pequeno" type="button" data-acao="descartar">Descartar</button></span></div>' +
+        '<div id="confirma-envio" class="confirma" hidden><span id="confirma-envio-txt"></span><span class="botoes"><button class="btn pequeno" type="button" data-acao="revisar">Voltar e revisar</button><button class="btn p pequeno" type="button" data-acao="confirmarEnvio" id="btn-confirmar">Confirmar envio</button></span></div>' +
         '<div class="rodape-form"><span class="sm mu cadeado">' + ico('cadeado', 16) + 'Depois de enviado, não pode ser editado nem excluído. Ajustes viram comentários.</span>' +
           '<span class="botoes"><button class="btn" type="button" data-acao="cancelar">Cancelar</button><button class="btn p grande" type="submit">Enviar feedback</button></span></div>' +
       '</form>' +
       '<aside class="col-estreita">' +
+        '<section class="painel sm"><b>Este sistema não é canal de denúncia.</b> Assédio, discriminação ou outra situação grave devem ir para o canal de ética da empresa, não para um feedback.</section>' +
         '<section class="painel"><h3 style="margin-bottom:12px" id="rot-titulo">Roteiro</h3><ol id="rot-passos" style="list-style:decimal;padding-left:20px;display:flex;flex-direction:column;gap:8px"></ol></section>' +
         '<section class="painel" aria-live="polite"><h3 style="margin-bottom:14px">Como vai chegar</h3>' +
           '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px"><b id="pv-para">Sem receptor</b><span id="pv-tipo"></span></div>' +
@@ -967,6 +978,15 @@ var DADOS_INICIAIS = {
             (!ok1 ? f.para : !ok2 ? f.querySelector('input[name="tipo"]') : f.fato).focus();
             return;
           }
+          document.getElementById('confirma-cancelar').hidden = true;
+          document.getElementById('confirma-envio-txt').textContent = 'Enviar um feedback ' + t + ' para ' + nome(f.para.value) + '? Depois de enviado, não pode ser editado nem excluído.';
+          document.getElementById('confirma-envio').hidden = false;
+          document.getElementById('btn-confirmar').focus();
+        },
+        revisar: function () { document.getElementById('confirma-envio').hidden = true; form().fato.focus(); },
+        confirmarEnvio: function () {
+          var f = form();
+          var t = tipoAtual();
           var fb = { id: novoId('f'), de: me, para: f.para.value, tipo: t, comp: f.comp.value || null, data: HOJE_ISO, fato: f.fato.value.trim(), texto: f.texto.value.trim(), comentarios: [] };
           db.feedbacks.push(fb);
           notificar(fb.para, nome(me) + ' deu um feedback ' + t + ' para você.', '#/feedback/' + fb.id);
@@ -1482,10 +1502,11 @@ var DADOS_INICIAIS = {
           }).join('') + '</div>' +
         '<div class="campo"><label for="coment">Comentário com fatos <span class="obrig" aria-hidden="true">*</span></label><span class="ajuda" id="h-coment">Cite situações concretas que justificam as notas.</span>' +
           '<textarea id="coment" rows="4" aria-describedby="h-coment" data-digitar="coment">' + esc(rs.coment[cur] || '') + '</textarea></div>' +
+        '<div id="confirma-resp" class="confirma" hidden><span>Enviar as ' + alvos.length + ' avaliações? Depois de enviadas, as respostas não podem ser alteradas.</span><span class="botoes"><button class="btn pequeno" type="button" data-acao="revisarResp">Voltar e revisar</button><button class="btn p pequeno" type="button" data-acao="confirmarResp" id="btn-confirmar-resp">Confirmar envio</button></span></div>' +
         '<div class="rodape-form"><span class="sm mu" id="progresso">' + nComp + ' de ' + alvos.length + ' avaliações completas</span>' +
           '<span class="botoes"><button class="btn" type="button" data-acao="proxima">Salvar e próxima</button><button class="btn p" type="submit"' + (nComp < alvos.length ? ' disabled' : '') + ' id="enviar-resp">Enviar respostas</button></span></div>' +
       '</form><aside class="painel col-estreita"><h3 style="margin-bottom:12px">Como avaliar</h3><ul class="pilha" style="gap:8px;list-style:disc;padding-left:20px">' +
-        '<li>Uma nota de 1 a 5 por competência.</li><li>Fale de comportamento e resultado, nunca de personalidade.</li><li>Você pode ir e voltar entre as pessoas. Nada é enviado até você clicar em “Enviar respostas”.</li></ul></aside></div>');
+        '<li>Uma nota de 1 a 5 por competência.</li><li>Fale de comportamento e resultado, nunca de personalidade.</li><li>Você pode ir e voltar entre as pessoas. Nada é enviado até você clicar em “Enviar respostas” e confirmar.</li><li><b>Este sistema não é canal de denúncia.</b> Situações graves vão para o canal de ética da empresa.</li></ul></aside></div>');
 
     function atualizarProgresso() {
       var n = alvos.filter(completa).length;
@@ -1512,6 +1533,12 @@ var DADOS_INICIAIS = {
           else { var b = document.getElementById('enviar-resp'); if (b) b.focus(); }
         },
         enviarResp: function () {
+          if (alvos.filter(completa).length < alvos.length) return;
+          document.getElementById('confirma-resp').hidden = false;
+          document.getElementById('btn-confirmar-resp').focus();
+        },
+        revisarResp: function () { document.getElementById('confirma-resp').hidden = true; },
+        confirmarResp: function () {
           if (alvos.filter(completa).length < alvos.length) return;
           r.respostas[me] = { notas: rs.notas, coment: rs.coment };
           r.respondeu.push(me);
@@ -1807,6 +1834,7 @@ var DADOS_INICIAIS = {
     var nomeAcao = alvo.dataset.acao;
     if (nomeAcao === 'sair') { db.sessao = null; salvar(); rascunhos = {}; location.hash = '#/login'; return; }
     if (nomeAcao === 'voltar') { irVoltar(); return; }
+    if (nomeAcao === 'avisoOk') { db.avisoVisto = db.avisoVisto || {}; db.avisoVisto[eu()] = true; salvar(); render(true); return; }
     if (nomeAcao === 'notifs') {
       ui.notifs = !ui.notifs;
       render(true);

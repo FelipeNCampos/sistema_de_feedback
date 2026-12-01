@@ -4,7 +4,7 @@ Esta seção apresenta os modelos estruturais e comportamentais do Sistema de Fe
 
 ## 5.1 Nível 1: modelos de contexto {#sec-nivel-1}
 
-<!-- Autor: Caique Duarte. Revisor: a definir. -->
+<!-- Autor: Caique Duarte. Revisor: todos os integrantes. -->
 
 O nível de contexto delimita a fronteira do sistema e identifica quem interage com ele. Responde a três perguntas: **onde** o sistema executa e quem o alcança (Diagrama de Implantação), **em quais processos de negócio** ele entra (DPN) e **o que** cada ator faz com ele (Diagrama de Casos de Uso). O público principal são os representantes do negócio (RH e gestores) e a docente avaliadora. Por isso o texto usa o vocabulário do domínio, e os detalhes de tecnologia se limitam ao que já foi decidido: Nginx (Seção 4), TypeScript no front-end e Java no back-end. A Tabela [-@tbl:n1-modelos] lista os modelos.
 
@@ -37,7 +37,7 @@ A @fig:dimp-01 mostra os nós em que o sistema executa numa organização, os ca
 | Servidor da organização             | «device»                   | Ambiente de contêineres                                                   | Arquivo de composição; uma instalação por organização              | MEC01, MEC15              |
 | Contêiner do servidor web           | «executionEnvironment»     | Nginx                                                                     | Arquivos estáticos do Front-end; certificado TLS                   | MEC03, MEC04; Seção 4.2.2 |
 | Contêiner do servidor de aplicação  | «executionEnvironment»     | Java (framework **a definir**)                                            | Back-end, monólito modular (CMP-B01 a CMP-B11), com o Agendador    | MEC01, MEC02, MEC12       |
-| Contêiner do SGBD                   | «executionEnvironment»     | SGBD relacional, produto **a definir**                                    | BD Feedback (esquema da Seção 5.3.2)                               | MEC10                     |
+| Contêiner do SGBD                   | «executionEnvironment»     | PostgreSQL 16 (Seção 5.4)                                                 | BD Feedback (esquema da Seção 5.3.2)                               | MEC10                     |
 | Log técnico                         | artefato                   | Saída padrão do contêiner da aplicação                                    | Registros sem conteúdo de feedback                                 | MEC16                     |
 | Armazenamento de cópia de segurança | «device», separado do SGBD | —                                                                         | Cópia completa diária, 30 cópias                                   | MEC14                     |
 

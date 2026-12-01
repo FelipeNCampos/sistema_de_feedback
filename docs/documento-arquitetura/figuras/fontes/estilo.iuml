@@ -1,4 +1,4 @@
-' Estilo comum das figuras da Seção 5.3 (PESSOA 5).
+' Estilo comum das figuras das Seções 5.1, 5.3 e 5.4.
 ' Mesma fonte, mesmo tamanho e mesma paleta em todos os diagramas.
 skinparam dpi 150
 skinparam monochrome true

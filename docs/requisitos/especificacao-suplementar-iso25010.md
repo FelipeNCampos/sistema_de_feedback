@@ -36,6 +36,7 @@ A edição usada é a **ISO/IEC 25010:2023**, com nove características. Se a di
 | RNF10 | **Tempo de resposta.** Consultas de cadastro, painel e histórico, com paginação | 95% das requisições em até 2 s, com 50 usuários simultâneos e base de 100.000 respostas, em ambiente de homologação documentado |
 | RNF11 | **Capacidade.** Porte máximo previsto para uma organização | 1.000 usuários cadastrados, 50 times, 200 participantes por rodada de avaliação |
 | RNF12 | **Uso de recursos.** Abertura de rodada e geração das avaliações não deve bloquear a aplicação | Operação transacional concluída em até 10 s para 200 participantes, sem indisponibilidade das demais telas |
+| RNF35 | **Comportamento temporal.** Os lembretes de conversa agendada, check-in e prazo de rodada aparecem na plataforma no momento previsto | Notificação disponível até 15 min depois do horário previsto; lembrete de conversa 24 h antes; lembrete de check-in e de prazo no próprio dia |
 
 ## 4 Compatibilidade
 
@@ -72,6 +73,7 @@ RNF16 vem direto da entrevista: foi perguntado o que acontece quando alguém esc
 | ID | Requisito | Medida e critério |
 |---|---|---|
 | RNF03 | **Autenticidade e confidencialidade na transmissão.** Acesso apenas autenticado, senha armazenada com função de derivação de chave e comunicação por HTTPS | bcrypt, scrypt ou Argon2 com parâmetros registrados; nenhuma senha em texto puro em banco ou log; HTTPS em produção |
+| RNF34 | **Autenticidade da sessão.** A sessão expira por inatividade e por tempo total; sair do sistema e desativar o usuário encerram a sessão na hora | Expiração após 30 min sem atividade e 8 h depois do login; requisição com sessão expirada ou encerrada recebe HTTP 401 |
 | RNF21 | **Confidencialidade.** Autenticação e autorização validadas **no servidor** em toda operação, segundo a visibilidade do RN04 | Acesso direto ao identificador de um registro de outro usuário é rejeitado, inclusive por chamada de API |
 | RNF22 | **Integridade.** Feedback enviado e resposta enviada não podem ser alterados nem apagados | Tentativa de alteração rejeitada; ajuste só por comentário, conforme RN02 |
 | RNF04 | **Não repúdio e rastreabilidade.** Registrar autor e instante de cada feedback, comentário, plano e check-in | Todo registro consultável com autor e data; usuário comum não altera nem apaga evento de auditoria |
@@ -117,16 +119,16 @@ RNF33 responde diretamente à discussão sobre denúncias na entrevista, que ter
 | Característica | Requisitos | Novos |
 |---|---|---|
 | Adequação funcional | RNF07, RNF08, RNF09 | 3 |
-| Eficiência de desempenho | RNF10, RNF11, RNF12 | 3 |
+| Eficiência de desempenho | RNF10, RNF11, RNF12, RNF35 | 4 |
 | Compatibilidade | RNF13, RNF14 | 2 |
 | Capacidade de interação | RNF01, RNF05, RNF06, RNF15, RNF16, RNF17 | 3 |
 | Confiabilidade | RNF18, RNF19, RNF20 | 3 |
-| Segurança | RNF02, RNF03, RNF04, RNF21, RNF22, RNF23, RNF24, RNF25 | 5 |
+| Segurança | RNF02, RNF03, RNF04, RNF21, RNF22, RNF23, RNF24, RNF25, RNF34 | 6 |
 | Manutenibilidade | RNF26, RNF27, RNF28 | 3 |
 | Flexibilidade | RNF29, RNF30, RNF31 | 3 |
 | Segurança física | RNF32, RNF33 | 2 |
 
-Total: 33 requisitos, sendo 27 novos e 6 reescritos a partir da lista geral.
+Total: 35 requisitos, sendo 29 novos e 6 reescritos a partir da lista geral. RNF34 e RNF35 vieram do projeto da arquitetura (Parte III, Seção 3).
 
 ## 12 Pendências
 

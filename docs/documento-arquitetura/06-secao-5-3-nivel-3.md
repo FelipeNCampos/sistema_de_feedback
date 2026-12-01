@@ -1,6 +1,6 @@
 ## 5.3 Nível 3: modelos de componentes e comportamentos {#sec-nivel-3}
 
-<!-- Autor: PESSOA 5. Revisor: a definir. -->
+<!-- Autor: Gabriel Matos. Revisor: todos os integrantes. -->
 
 O nível de componentes detalha a estrutura interna de cada pacote do Diagrama de Pacotes (DPac, Seção 5.2) e o comportamento das interações entre componentes. Esta seção tem dois públicos. A **equipe de desenvolvimento** usa os modelos para saber quais componentes implementar, que interface cada um oferece e quais dados guarda. A **docente avaliadora** usa os modelos para verificar a consistência com os demais níveis. Os modelos descrevem a **solução** (como o software é construído), e não o problema: o vocabulário do domínio aparece nos nomes, e os detalhes de tecnologia ficam só onde a decisão já foi tomada nas Seções 3 e 4.
 
@@ -594,7 +594,7 @@ Os demais elos de consistência estão na Tabela [-@tbl:componentes]: todo compo
 
 Decisões tomadas nesta seção, a confirmar com a equipe:
 
-1. **Interface no navegador com API JSON (MEC03).** Os DCMP e DSEQ-C seguem o MEC03: a interface é uma aplicação de página única que chama `/api/*` com JSON. A Seção 4 descreve páginas HTML geradas no servidor com submissão de formulário. As duas descrições precisam ser alinhadas, e esta seção adota a decisão registrada no racional (Seção 3.2).
+1. **Interface no navegador com API JSON (MEC03).** Os DCMP e DSEQ-C seguem o MEC03: a interface é uma aplicação de página única que chama `/api/*` com JSON. A Seção 4 descreve o mesmo ciclo, com as rotas `/api/*` desta seção.
 2. **Rodada todos-avaliam-todos.** Com `n` participantes, a abertura gera `n × n` avaliações, inclusive as autoavaliações, conforme RF17 e a estimativa do MEC10. Se o gestor for participante, suas avaliações têm relação GESTOR e são sempre identificadas (RN03).
 3. **Encerramento automático da rodada.** O Agendador encerra a rodada no dia seguinte ao prazo e libera o resultado (RF19). Não há encerramento manual antecipado nesta versão.
 4. **Modelos de questionário (RF23 a RF26).** Ficaram fora do ECBD, como na lista geral v0.3: a rodada escolhe as competências diretamente, como no protótipo de nova rodada. Se a equipe incluir esses requisitos, o ECBD-01 ganha as entidades de modelo de questionário, e a abertura da rodada (DSEQ-C08) passa a copiar o modelo.

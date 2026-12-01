@@ -29,8 +29,8 @@ Os identificadores seguem a lista geral e o diagrama de casos de uso. Para RF10 
 **Extensões**
 
 - 3a. Campos ausentes: o sistema indica o preenchimento necessário e retorna ao passo 3.
-- 4a. Credenciais incorretas ou conta inativa: o sistema recusa o acesso e informa que não foi possível entrar; tentativas sucessivas seguem RNF23.
-- 4b. Conta temporariamente bloqueada: o sistema informa a indisponibilidade temporária sem iniciar sessão.
+- 4a. Credenciais incorretas ou conta inativa: o sistema recusa o acesso e informa que o e-mail ou a senha são inválidos; tentativas sucessivas seguem RNF23.
+- 4b. Conta temporariamente bloqueada: o sistema recusa o acesso com a mesma mensagem de 4a, para não revelar que a conta existe (MEC05), e não inicia sessão.
 - Após o acesso, a sessão expira conforme RNF34; o usuário precisa autenticar-se novamente.
 
 **Protótipo:** Figura 5.2-2, tela de login.

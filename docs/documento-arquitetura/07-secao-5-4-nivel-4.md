@@ -1,6 +1,6 @@
 ## 5.4 Nível 4: modelos de código {#sec-nivel-4}
 
-<!-- Autor: Gabriel Tessarolo. Revisor: a definir. -->
+<!-- Autor: Gabriel Tessarolo. Revisor: todos os integrantes. -->
 
 O nível de código apresenta o detalhamento necessário para a implementação. Ele parte dos modelos do Nível 3 ([Seção 5.3](#sec-nivel-3)) e os leva até o ponto em que um desenvolvedor consegue criar o banco, as classes e as operações sem tomar decisões de projeto por conta própria. O público principal é a **equipe de desenvolvimento**, que implementa e mantém o sistema. A **docente avaliadora** usa os modelos para verificar a consistência com os níveis anteriores. Os modelos descrevem a **solução**: o vocabulário é o da implementação (tabelas, tipos, classes, operações), sem perder os nomes do domínio.
 
@@ -604,13 +604,12 @@ Os critérios de consistência do enunciado (Apêndice 2) que envolvem o Nível 
 Decisões tomadas nesta seção, a confirmar com a equipe:
 
 1. **PostgreSQL 16 como SGBD** e **framework Java não fixado**, com diagramas de classes neutros ([início da Seção 5.4](#sec-nivel-4)).
-2. **Rota de login.** Os DSEQ-O seguem a Seção 5.3 e o MEC03: login por `POST /api/sessao`, com resposta 200 em JSON. A Seção 4.5.2 descreve `POST /login` com redirecionamento 303 e páginas montadas no servidor. É a mesma divergência já registrada na pendência 1 da Seção 5.3.6. O nome do cookie, `SF_SESSAO`, foi tirado da Seção 4.
-3. **Mensagem de conta bloqueada.** O UC01 (extensão 4b) diz que o sistema "informa a indisponibilidade temporária". O MEC05 e o DSEQ-C01 dizem que a mensagem é a mesma de senha errada, para não revelar quais contas existem. O CO-01 segue o MEC05, que é a decisão de segurança; o UC01 precisa ser ajustado.
+2. **Rota de login.** Os DSEQ-O seguem a Seção 5.3 e o MEC03: login por `POST /api/sessao`, com resposta 200 em JSON. A Seção 4.5.2 descreve a mesma rota. O nome do cookie, `SF_SESSAO`, foi tirado da Seção 4.
+3. **Mensagem de conta bloqueada.** O UC01 (extensão 4b), o MEC05, o DSEQ-C01 e o CO-01 usam a mesma mensagem de senha errada, para não revelar quais contas existem.
 4. **Regras que ficam só na aplicação.** RI04 (perfil do gestor), RI09 (data do check-in entre a criação e a data final) e a parte do RI05 que exige que a resposta seja da mesma rodada da avaliação dependem de outra tabela ou do relógio e ficam no domínio, e não em `CHECK`.
 
 Pendências e repasses:
 
-- **5.1 (DImp).** Trocar "SGBD relacional, produto a definir" por **PostgreSQL 16** no nó do SGBD.
 - **Seção 3 (MEC18).** O MEC18 manda pseudonimizar "nome, e-mail e cargo". No ECBD, o cargo é uma referência ao catálogo (`id_cargo`) e não identifica a pessoa sozinho; `Usuario.anonimizar` troca nome e e-mail. Confirmar se o cargo deve mesmo mudar.
 - **Consulta da auditoria pelo RH (MEC09).** O DCMP-03 não mostra rota para essa consulta. Os índices de `evento_auditoria` já a suportam; falta acrescentar a rota (por exemplo, `GET /api/auditoria`) em Auditoria, se a equipe mantiver a consulta.
 - **Cancelamento de rodada.** O status CANCELADA existe no ECBD e no EOBD, mas nenhum caso de uso ou DSEQ o usa. Ou se cria a operação, ou se retira o valor.

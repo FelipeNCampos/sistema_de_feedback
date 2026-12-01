@@ -25,7 +25,7 @@ node "Servidor da organização\n(uma instalação e uma base por organização)
     node "Contêiner do servidor de aplicação\n(Java)" <<executionEnvironment>> as APP {
       artifact "Back-end: monólito modular\n(CMP-B01 a CMP-B11,\ncom o Agendador)" as BE
     }
-    node "Contêiner do SGBD relacional\n(produto a definir)" <<executionEnvironment>> as SGBD {
+    node "Contêiner do SGBD\n(PostgreSQL 16)" <<executionEnvironment>> as SGBD {
       database "BD Feedback" as BD
     }
   }

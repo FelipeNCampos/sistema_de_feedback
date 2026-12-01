@@ -7,10 +7,10 @@ Sistema: aplicação web de feedback e desenvolvimento de competências.
 | Campo | Valor |
 |---|---|
 | Identificador | SECAO-04 |
-| Versão | 0.1 |
-| Data | 29/11/2026 |
-| Revisor | A designar pela equipe. O autor deste item não pode ser o revisor. |
-| Situação | Minuta para revisão |
+| Versão | 0.2 |
+| Data | 01/12/2026 |
+| Revisor | Todos os integrantes |
+| Situação | Revisada |
 | Público | Equipe de desenvolvimento, mantenedores e avaliadores da disciplina |
 
 Este item explica o ambiente em que o sistema executa e o processamento de uma requisição, do acionamento no navegador até a tela resultante. Os diagramas formais de implantação, pacotes e componentes permanecem na seção 5. As decisões da Tabela 4.7 precisam aparecer lá sem conflito.
@@ -19,7 +19,7 @@ O nome `feedback.exemplo.br` é ilustrativo. Não é um endereço implantado. Os
 
 ## 4.1 Delimitação
 
-O sistema é usado no navegador, em computador ou celular, em português, com acesso autenticado e comunicação cifrada em produção (Lista geral, RNF01 e RNF03; IEEE 830, RI03). Não há aplicativo nativo nem integração obrigatória com sistema de RH. Não há API pública: a invocação prevista é a da própria interface.
+O sistema é usado no navegador, em computador ou celular, em português, com acesso autenticado e comunicação cifrada em produção (Lista geral, RNF01 e RNF03; IEEE 830, RI03). Não há aplicativo nativo nem integração obrigatória com sistema de RH. Não há API pública: a API HTTP/JSON existe só para a interface do próprio sistema, na mesma origem (MEC03).
 
 Três perfis usam o mesmo ambiente: Colaborador, Gestor e RH (RF01). O que muda entre eles é a autorização aplicada no servidor a cada operação (RN04), não o caminho de rede.
 
@@ -56,11 +56,11 @@ Tabela 4.1 — Papel de cada software no processamento de uma requisição.
 
 | Software | Função neste sistema | Resultado que produz | O que não faz |
 |---|---|---|---|
-| Navegador | Cliente HTTP. Monta a requisição a partir da URL, do formulário ou do recurso citado pela página. Guarda o cookie de sessão sem deixá-lo legível ao script da página. Interpreta HTML, CSS e o script da interface. | Requisição HTTP enviada; página desenhada; novas requisições dos arquivos estáticos citados no HTML | Não decide se o fato é válido, não grava feedback e não escolhe o perfil |
+| Navegador | Cliente HTTP. Carrega os arquivos da interface (HTML, CSS e o script compilado do TypeScript) e executa a interface, que chama a API com JSON. Guarda o cookie de sessão sem deixá-lo legível ao script da página. | Requisição HTTP enviada; tela desenhada a partir do JSON recebido | Não decide se o fato é válido, não grava feedback e não escolhe o perfil |
 | Resolvedor de nomes (DNS) | Traduz `feedback.exemplo.br` em endereço IP antes da conexão | Endereço para o qual o navegador abre a conexão | Não vê URL completa, cookie nem corpo do feedback |
 | Servidor web | Único processo exposto na rede. Termina o TLS, atende arquivo estático e encaminha o resto ao servidor de aplicação | Bytes cifrados na ida e na volta; arquivo estático sem passar pela regra de negócio; requisição interna quando o caminho é da aplicação | Não aplica RN01, RN02 ou RN04 |
-| Servidor de aplicação | Lê a requisição já decifrada, recupera a sessão, autoriza, valida, executa a operação em transação e monta a resposta | Código de status, cabeçalhos e corpo (HTML de tela ou de erro); gravação confirmada ou desfeita | Não desenha pixels e não é acessível direto pelo navegador |
-| SGBD relacional | Persiste usuários, feedbacks, rodadas, planos e o registro da sessão HTTP | Linhas confirmadas na transação, ou o estado anterior se a transação for desfeita | Não autentica a conexão HTTPS e não monta HTML |
+| Servidor de aplicação | Lê a requisição já decifrada, recupera a sessão, autoriza, valida, executa a operação em transação e monta a resposta | Código de status, cabeçalhos e corpo em JSON (dados pedidos, registro criado ou erro); gravação confirmada ou desfeita | Não desenha pixels e não é acessível direto pelo navegador |
+| SGBD relacional | Persiste usuários, feedbacks, rodadas, planos e o registro da sessão HTTP | Linhas confirmadas na transação, ou o estado anterior se a transação for desfeita | Não autentica a conexão HTTPS e não monta a resposta |
 
 A separação atende a modularidade pedida para as regras de negócio: a interface não é o lugar onde a regra vale (Especificação suplementar, RNF26). O navegador pode ser contornado por uma ferramenta que envie HTTP direto. Por isso autenticação e autorização são revalidadas no servidor em toda operação, inclusive quando alguém informa o identificador de um registro alheio (Especificação suplementar, RNF21; IEEE 830, seção 3.4, requisito de segurança). O número RNF01 não é usado aqui de propósito: na lista geral ele designa a plataforma responsiva, e na IEEE 830 designa outro requisito.
 
@@ -74,11 +74,11 @@ Funções usadas no processamento:
 2. Consulta o cache de nomes e, se preciso, o DNS.
 3. Abre ou reaproveita a conexão TCP e a sessão TLS com o servidor web.
 4. Envia a requisição com o cookie de sessão, quando existir e as regras do cookie permitirem.
-5. Recebe a resposta, segue um redirecionamento e pede CSS, script e imagem citados pelo HTML.
-6. Constrói a árvore do documento, aplica o estilo e executa apenas o script necessário à interação da tela.
+5. No primeiro acesso, pede o HTML de entrada e o CSS, o script e as imagens que ele cita. Depois disso, a troca de tela acontece no próprio navegador, e só os dados vão e voltam pela API.
+6. Constrói a árvore do documento, aplica o estilo e executa o script da interface, que monta cada tela a partir do JSON.
 7. Mostra erro de validação junto do campo, sem apagar o que já foi digitado (Especificação suplementar, RNF17).
 
-O texto de feedback é tratado como conteúdo. O navegador não interpreta HTML digitado pelo usuário como página. Essa regra já está no dicionário de dados e evita que um comentário altere a tela de quem o lê.
+O texto de feedback é tratado como conteúdo. A interface o insere na tela como texto, nunca como HTML. Essa regra já está no dicionário de dados e evita que um comentário altere a tela de quem o lê.
 
 ### 4.2.2 Servidor web
 
@@ -89,16 +89,16 @@ Na chegada de cada requisição ele:
 1. Completa o TLS com o navegador. Em produção só há HTTPS (RNF03, RI03). TLS 1.2 é o mínimo; a preferência é TLS 1.3 (RESCORLA, 2018).
 2. Rejeita HTTP puro na porta 80 com redirecionamento permanente para HTTPS, para que um endereço antigo não circule senha nem cookie em claro.
 3. Classifica o caminho:
-   - prefixo de arquivos estáticos: lê o arquivo do disco e responde, sem chamar a aplicação;
-   - demais caminhos: encaminha método, caminho, consulta, cabeçalhos permitidos e corpo ao servidor de aplicação, que escuta só na rede interna (neste desenho, `127.0.0.1` na porta 8080).
+   - caminhos fora de `/api/`: lê o arquivo da interface no próprio contêiner e responde, sem chamar a aplicação;
+   - caminhos `/api/`: encaminha método, caminho, consulta, cabeçalhos permitidos e corpo ao servidor de aplicação, que só é alcançável pela rede interna dos contêineres (neste desenho, `aplicacao:8080`, o nome do contêiner do servidor de aplicação no arquivo de composição, MEC15).
 4. Acrescenta, nesse encaminhamento, o protocolo original visto pelo cliente. O processo da aplicação só confia nesse dado porque não está exposto à internet. Um cabeçalho equivalente vindo direto do cliente seria ignorado.
-5. Devolve ao navegador a resposta da aplicação, podendo comprimir o corpo. Não cacheia resposta de página autenticada.
+5. Devolve ao navegador a resposta da aplicação, podendo comprimir o corpo. Não cacheia resposta autenticada da API.
 
-Arquivos estáticos são a folha de estilo, o script da interface e as imagens de apoio. O HTML das telas de feedback, login, rodada e painel é gerado pela aplicação, porque depende de quem está autenticado.
+Arquivos estáticos são o HTML de entrada, a folha de estilo, o script compilado da interface e as imagens de apoio. São os mesmos para todos os perfis e não contêm dado de negócio. O que depende de quem está autenticado (feedbacks, painéis, rodadas) só chega pela API, depois da autorização.
 
 ### 4.2.3 Servidor de aplicação
 
-O servidor de aplicação é o processo que executa o sistema. A linguagem e o framework ainda não foram fixados na especificação (IEEE 830, seção 2.4). Esta seção fixa o contrato de execução, que independe dessa escolha:
+O servidor de aplicação é o processo que executa o sistema. O back-end é escrito em Java (Seção 5.1); o framework ainda não foi fixado. Esta seção fixa o contrato de execução, que independe dessa escolha:
 
 1. Recebe HTTP do servidor web, nunca TLS direto do navegador.
 2. Identifica a operação pelo método e pelo caminho.
@@ -106,15 +106,15 @@ O servidor de aplicação é o processo que executa o sistema. A linguagem e o f
 4. Recarrega do SGBD o usuário, o perfil e a situação ativo ou inativo. O perfil gravado no cookie não seria fonte suficiente: a desativação da conta tem de valer na requisição seguinte (RF02).
 5. Autoriza conforme RN04. Falta de sessão produz o mesmo resultado de login. Sessão válida sem permissão produz recusa, sem revelar o conteúdo.
 6. Valida a entrada. A regra de negócio roda em transação. Falha no meio desfaz a gravação (Especificação suplementar, RNF19).
-7. Monta HTML e o código de status. Registra log técnico sem texto de feedback, comentário ou senha (Especificação suplementar, RNF28).
+7. Monta a resposta JSON e o código de status. Registra log técnico sem texto de feedback, comentário ou senha (Especificação suplementar, RNF28).
 
-A página é montada no servidor. O navegador recebe um documento pronto para ler e para percorrer por teclado. Busca auxiliar, como localizar o receptor pelo nome, pode usar uma requisição assíncrona ao mesmo servidor; o envio do feedback continua sendo submissão de formulário, para que o fluxo exista sem depender só de script (RNF05 e RNF06).
+A tela é montada no navegador. O servidor de aplicação devolve só dados em JSON, e a interface os coloca em telas com rótulos, navegáveis por teclado (RNF05 e RNF06). Essa divisão segue o MEC03: a API é a fronteira única em que autenticação, autorização e validação acontecem.
 
 ### 4.2.4 Demais softwares de apoio
 
 O **resolvedor DNS** entra só na abertura da conexão, ou quando o cache do navegador expira. Ele devolve o endereço do servidor web. Não há outro nome a resolver durante o uso normal: a versão atual não chama sistema externo de RH.
 
-O **SGBD relacional** guarda o estado durável. O dicionário de dados usa `TIMESTAMPTZ` como notação lógica e não impõe um produto. O produto escolhido na implantação não altera o ciclo HTTP; altera apenas o software que confirma a transação. O registro da sessão HTTP fica nesse mesmo SGBD, para não acrescentar um quarto serviço só para sessão. Com a meta de 50 usuários simultâneos (Especificação suplementar, RNF10), uma consulta de sessão por requisição cabe no desenho.
+O **SGBD relacional** guarda o estado durável. O produto adotado é o PostgreSQL 16 (Seção 5.4). A escolha não altera o ciclo HTTP; altera apenas o software que confirma a transação. O registro da sessão HTTP fica nesse mesmo SGBD, para não acrescentar um quarto serviço só para sessão. Com a meta de 50 usuários simultâneos (Especificação suplementar, RNF10), uma consulta de sessão por requisição cabe no desenho.
 
 Relógio sincronizado entre aplicação e SGBD importa para a data do feedback (RNF04) e para a expiração da sessão. O horário exibido segue o fuso da organização; o instante persistido segue a convenção do dicionário.
 
@@ -126,10 +126,10 @@ HTTP é o protocolo de aplicação entre navegador e servidor web. A versão de 
 
 Uma requisição HTTP/1.1 tem quatro partes (FIELDING; NOTTINGHAM, 2022):
 
-1. Linha inicial: método, espaço, alvo, espaço, versão. Exemplo: `POST /feedbacks HTTP/1.1`.
+1. Linha inicial: método, espaço, alvo, espaço, versão. Exemplo: `POST /api/feedbacks HTTP/1.1`.
 2. Cabeçalhos, um por linha, no formato nome, dois-pontos e valor.
 3. Uma linha em branco.
-4. Corpo, obrigatório apenas quando a operação envia dados, como o formulário de feedback.
+4. Corpo, obrigatório apenas quando a operação envia dados, como o envio de um feedback.
 
 O alvo contém o caminho e, quando há filtro, a consulta. Em “histórico de um colaborador no último semestre”, o filtro de período, tipo e competência (RF22) vai na consulta do `GET`, porque é leitura. O texto do feedback não vai na consulta: iria parar em histórico de navegação, log de proxy e cabeçalho `Referer`.
 
@@ -137,10 +137,10 @@ O alvo contém o caminho e, quando há filtro, a consulta. Em “histórico de u
 
 A resposta tem:
 
-1. Linha de status: versão, código numérico e razão. Exemplo: `HTTP/1.1 303 See Other`.
+1. Linha de status: versão, código numérico e razão. Exemplo: `HTTP/1.1 201 Created`.
 2. Cabeçalhos.
 3. Linha em branco.
-4. Corpo, quando houver. Um redirecionamento de confirmação pode ter corpo vazio; a página que o navegador pede em seguida é que traz o HTML.
+4. Corpo, quando houver. Nas respostas da API, o corpo é JSON: os dados pedidos, o registro criado ou a descrição do erro.
 
 O código numérico é a decisão da aplicação. O texto da razão não é o que o navegador usa para decidir o próximo passo.
 
@@ -152,14 +152,16 @@ Tabela 4.2 — Métodos HTTP e o uso neste sistema.
 
 | Método | Propriedade usada | Uso no sistema | Exemplo |
 |---|---|---|---|
-| GET | Seguro e idempotente: só lê | Abrir tela, listar, filtrar | `GET /login`, `GET /meu-desenvolvimento`, `GET /historico?periodo=2026-1` |
-| POST | Envia dados; repetir pode repetir o efeito | Login, enviar feedback, abrir rodada, encerrar plano, sair | `POST /feedbacks`, `POST /login`, `POST /logout` |
+| GET | Seguro e idempotente: só lê | Carregar a interface, listar, filtrar, abrir painel | `GET /`, `GET /api/paineis/meu-desenvolvimento`, `GET /api/historico?periodo=2026-1` |
+| POST | Cria; repetir pode repetir o efeito | Login, enviar feedback, comentar, abrir rodada, enviar respostas, encerrar plano, sair | `POST /api/sessao`, `POST /api/feedbacks`, `POST /api/rodadas/{id}/envio`, `POST /api/sessao/encerramento` |
+| PUT | Substitui; idempotente | Gravar a nota de uma avaliação de rodada, ligar competência a cargo | `PUT /api/rodadas/{id}/avaliacoes/{idAval}` |
+| PATCH | Altera parte do registro | Editar usuário, desativar usuário, editar ação de plano, marcar notificação como lida | `PATCH /api/usuarios/{id}` |
 | HEAD | Como o GET, sem corpo | Não é necessário à interface | — |
 | OPTIONS | Pergunta capacidades | Não é necessário; não há API pública | — |
 
-Alterar cadastro, editar ação de plano e desativar usuário também usam `POST` com um campo que identifica a operação. A especificação não pede exclusão física; um método de apagamento não faz parte da interface. Comentário em feedback já enviado é inclusão (`POST`), não alteração do texto original (RN02).
+A especificação não pede exclusão física; por isso a API não oferece `DELETE`. Desativar usuário é um `PATCH` no campo `ativo`. Comentário em feedback já enviado é inclusão (`POST /api/feedbacks/{id}/comentarios`), não alteração do texto original (RN02).
 
-Enviar a avaliação de uma rodada (RF17) segue o mesmo `POST` do feedback informal, com uma diferença de efeito: o servidor só confirma se todas as respostas obrigatórias estiverem válidas, e confirma tudo numa transação só (RNF19 da especificação suplementar).
+Enviar a avaliação de uma rodada (RF17) é o `POST /api/rodadas/{id}/envio`, com uma diferença de efeito: o servidor só confirma se todas as respostas obrigatórias estiverem válidas, e confirma tudo numa transação só (RNF19 da especificação suplementar).
 
 ### 4.3.4 Cabeçalhos relevantes
 
@@ -169,15 +171,16 @@ Tabela 4.3 — Cabeçalhos que participam do processamento.
 |---|---|---|
 | `Host` | Ida | Identifica o sítio virtual atendido pelo servidor web |
 | `Cookie` | Ida | Leva o identificador opaco da sessão, depois do login |
-| `Content-Type` | Ida | `application/x-www-form-urlencoded` no formulário de feedback e de login |
+| `Content-Type` | Ida | `application/json` no login, no feedback e nos demais comandos |
 | `Content-Length` | Ida e volta | Tamanho do corpo |
-| `Accept` | Ida | `text/html` nas telas |
+| `Accept` | Ida | `application/json` nas chamadas à API; `text/html` só no carregamento da interface |
 | `Accept-Language` | Ida | `pt-BR`; a interface já é gerada em português (RNF05) |
-| `Origin` | Ida, no POST | Origem do formulário; a aplicação recusa POST de outra origem |
+| `Origin` | Ida, nos comandos | Origem da chamada; a aplicação recusa comando de outra origem |
+| `X-CSRF-Token` | Ida, em POST, PUT e PATCH | Token anti-CSRF recebido no login; sem ele ou com valor diferente, a resposta é 403 |
 | `Set-Cookie` | Volta | Cria ou encerra o cookie de sessão |
-| `Location` | Volta | Destino do redirecionamento depois de um POST bem-sucedido |
-| `Cache-Control` | Volta | `no-store` em toda resposta autenticada e na tela de login, para que feedback e senha não fiquem em cache compartilhado |
-| `Content-Type` | Volta | `text/html; charset=utf-8` nas telas; tipo do arquivo nos estáticos |
+| `Location` | Volta | Endereço do registro criado, junto com o 201 |
+| `Cache-Control` | Volta | `no-store` em toda resposta autenticada da API e na resposta do login, para que feedback e senha não fiquem em cache compartilhado |
+| `Content-Type` | Volta | `application/json; charset=utf-8` na API; tipo do arquivo nos estáticos |
 | `X-Content-Type-Options: nosniff` | Volta | Impede o navegador de reinterpretar o tipo do corpo |
 
 O cookie de sessão é emitido com os atributos `HttpOnly`, `Secure`, `SameSite=Lax` e `Path=/` (BARTH, 2011). `HttpOnly` impede que o script da página leia o identificador. `Secure` o restringe a HTTPS. `SameSite=Lax` faz com que um POST vindo de outro sítio não leve o cookie. `Path=/` vale para toda a aplicação, porque o perfil autenticado circula por mais de um caminho.
@@ -188,26 +191,24 @@ Tabela 4.4 — Códigos usados e o fato do domínio que os produz.
 
 | Código | Significado no protocolo | Quando ocorre aqui | O que a pessoa vê |
 |---|---|---|---|
-| 200 | Sucesso com corpo | Tela pedida com `GET` e autorização concedida | A página |
-| 303 | O resultado do POST está em outro endereço, que deve ser pedido com GET | Login aceito; feedback gravado; rodada aberta | O navegador pede a tela seguinte sozinho |
-| 400 | A requisição é malformada | Corpo ausente ou tipo de conteúdo inesperado | Mensagem genérica de falha, sem gravar |
+| 200 | Sucesso com corpo | Consulta autorizada; login aceito | Os dados na tela |
+| 201 | Registro criado | Feedback gravado; rodada aberta; plano criado | A confirmação e o registro criado |
+| 400 | A requisição é malformada | Corpo ausente, JSON inválido ou tipo de conteúdo inesperado | Mensagem genérica de falha, sem gravar |
 | 401 | Falta autenticação | Sem sessão, sessão expirada ou credencial recusada | Tela de login, ou o mesmo aviso de falha de entrada |
-| 403 | Autenticado, sem permissão | Colaborador pede tela de cadastro do RH; alguém pede feedback fora de RN04 | Aviso de acesso recusado, sem o conteúdo |
-| 404 | O recurso não existe no caminho | Endereço inexistente | Aviso de página inexistente |
-| 409 | Conflito com o estado atual | Reenvio do mesmo formulário; segunda confirmação de uma avaliação já enviada | Aviso de que a operação já foi concluída, sem segunda gravação |
-| 422 | O conteúdo é compreensível, mas viola regra | Fato em branco; nota fora de 1 a 5; receptor inativo | O formulário de novo, com o campo e o motivo, e com o texto já digitado |
+| 403 | Autenticado, sem permissão | Colaborador chama rota de cadastro do RH; alguém pede feedback fora de RN04; comando sem o token anti-CSRF | Aviso de acesso recusado, sem o conteúdo |
+| 404 | O recurso não existe no caminho | Registro ou rota inexistente | Aviso de registro inexistente |
+| 409 | Conflito com o estado atual | Segundo envio das respostas de uma rodada já enviada | Aviso de que a operação já foi concluída, sem segunda gravação |
+| 422 | O conteúdo é compreensível, mas viola regra | Fato em branco; nota fora de 1 a 5; receptor inativo | A tela marca o campo e o motivo, sem apagar o texto já digitado |
 | 500 | Falha interna | Erro não previsto | Aviso genérico; a transação é desfeita |
 | 503 | Indisponível | Aplicação ou SGBD fora do ar | Aviso de indisponibilidade, servido pelo servidor web |
 
-Credencial inválida e conta bloqueada depois de cinco tentativas (Especificação suplementar, RNF23) respondem ambas com 401 e o mesmo texto: “Não foi possível entrar.” O log do servidor distingue as causas. Códigos ou frases diferentes na tela informariam a quem tenta várias contas se o e-mail existe e se já está bloqueado.
+Credencial inválida e conta bloqueada depois de cinco tentativas (Especificação suplementar, RNF23) respondem ambas com 401 e o mesmo texto: “E-mail ou senha inválidos.” O log do servidor distingue as causas. Códigos ou frases diferentes na tela informariam a quem tenta várias contas se o e-mail existe e se já está bloqueado.
 
-O 303, e não um 200 no próprio POST, evita que a atualização da página reenvie o formulário. Esse padrão é o POST seguido de redirecionamento e de um GET da tela de confirmação. O identificador do feedback recém-criado vai no caminho desse GET, e o GET apenas lê.
-
-Não se usa 201 nesta interface. 201 caberia a um cliente que consome representação de recurso. Aqui o cliente é o navegador, e o resultado utilizável é a próxima página.
+Como a interface roda no navegador e recebe JSON, não há redirecionamento depois de um comando. O 201 devolve o registro criado, e a própria interface troca de tela. Atualizar a página recarrega a interface e repete só requisições `GET`, então não reenvia o feedback.
 
 ## 4.4 Ciclo completo de uma requisição
 
-O ciclo abaixo é o primeiro acesso autenticado que grava alguma coisa: Ana, colaboradora já cadastrada, envia um feedback positivo para Bruno. Antes disso, a conexão pode já existir e ser reaproveitada. DNS, TCP e TLS não se repetem a cada arquivo da mesma página enquanto a conexão persistente seguir aberta. O que se repete em toda invocação é o trecho HTTP, do passo 5 em diante.
+O ciclo abaixo é o primeiro acesso autenticado que grava alguma coisa: Ana, colaboradora já cadastrada, envia um feedback positivo para Bruno. Antes disso, a conexão pode já existir e ser reaproveitada. A interface já foi carregada no login (seção 4.6), então os arquivos estáticos não são pedidos de novo. DNS, TCP e TLS não se repetem enquanto a conexão persistente seguir aberta. O que se repete em toda invocação é o trecho HTTP, do passo 5 em diante.
 
 ```mermaid
 sequenceDiagram
@@ -217,37 +218,30 @@ sequenceDiagram
     participant Web as Servidor web
     participant App as Servidor de aplicação
     participant BD as SGBD
-    Ana->>Nav: Enviar feedback
+    Ana->>Nav: Confirmar envio
     Nav->>DNS: feedback.exemplo.br
     DNS-->>Nav: endereço IP
     Nav->>Web: TCP e TLS
-    Nav->>Web: POST /feedbacks
+    Nav->>Web: POST /api/feedbacks (JSON)
     Web->>App: HTTP interno
     App->>BD: sessão, perfil e transação
     BD-->>App: confirmação
-    App-->>Web: 303 Location
-    Web-->>Nav: 303
-    Nav->>Web: GET da confirmação
-    Web->>App: HTTP interno
-    App->>BD: leitura
-    App-->>Web: 200 HTML
-    Web-->>Nav: 200 HTML
-    Nav->>Web: GET dos estáticos
-    Web-->>Nav: CSS e script
+    App-->>Web: 201 JSON
+    Web-->>Nav: 201 JSON
     Nav-->>Ana: Tela confirmada
 ```
 
-Figura 4.2 — Ciclo do envio de um feedback, do gesto de Ana até a tela. O GET dos estáticos termina no servidor web.
+Figura 4.2 — Ciclo do envio de um feedback, do gesto de Ana até a tela. Os arquivos da interface já estavam carregados; só o JSON vai e volta.
 
 ### Passo 1 — Ação no navegador
 
-Ana está na tela única de feedback (RF06), aberta por um `GET /feedbacks/novo` anterior. Receptor, tipo, fato, texto e competência opcional estão preenchidos. Ela aciona “Enviar”. O navegador monta um `POST /feedbacks` com o corpo do formulário, o cookie de sessão e o token de conferência associado àquela sessão (seção 4.5). Ainda não existe feedback gravado.
+Ana está na tela única de feedback (RF06), aberta pela interface sem carregar outra página. Receptor, tipo, fato, texto e competência opcional estão preenchidos. Ela aciona “Enviar”, a interface mostra o resumo do que será gravado (MEC17) e ela confirma. A interface monta um `POST /api/feedbacks` com o corpo em JSON e o cabeçalho `X-CSRF-Token` recebido no login; o navegador acrescenta o cookie de sessão (seção 4.5). Ainda não existe feedback gravado.
 
 ### Passo 2 — Resolução de nome
 
 O navegador precisa do endereço de `feedback.exemplo.br`. Consulta, nesta ordem, o próprio cache e o resolvedor configurado no sistema operacional. O resolvedor percorre a hierarquia DNS se também não tiver a resposta em cache (MOCKAPETRIS, 1987a, 1987b). O resultado é um endereço IP do servidor web, possivelmente escolhido entre os registros retornados.
 
-O DNS não recebe o caminho `/feedbacks` nem o fato descrito por Ana. Uma falha neste passo encerra o ciclo no navegador, com aviso de que o nome não foi encontrado. Servidor web e aplicação não são invocados.
+O DNS não recebe o caminho `/api/feedbacks` nem o fato descrito por Ana. Uma falha neste passo encerra o ciclo no navegador, com aviso de que o nome não foi encontrado. Servidor web e aplicação não são invocados.
 
 ### Passo 3 — Conexão de transporte
 
@@ -264,22 +258,23 @@ Certificado inválido, nome trocado ou prazo vencido interrompe o ciclo antes de
 Com o canal pronto, o navegador envia a requisição. Em forma legível:
 
 ```http
-POST /feedbacks HTTP/1.1
+POST /api/feedbacks HTTP/1.1
 Host: feedback.exemplo.br
-Content-Type: application/x-www-form-urlencoded
-Content-Length: 186
+Content-Type: application/json
+Content-Length: 234
 Origin: https://feedback.exemplo.br
 Cookie: SF_SESSAO=7f3c9a2e0b1846d5a1c44e90
-Accept: text/html
+X-CSRF-Token: c4e8b1d07a
+Accept: application/json
 
-receptor=bruno%40exemplo.br&tipo=positivo&fato=Entregou+o+relatorio+em+12%2F11+antes+do+prazo&texto=O+relatorio+antecipado+destrava+o+time&competencia=Comunicacao&token_conferencia=c4e8
+{"id_receptor":"3f6a1c2e-9b7d-4e51-8a20-6c4d2b9e1f07","tipo":"POSITIVO","fato":"Entregou o relatório em 12/11 antes do prazo","texto":"O relatório antecipado destravou o time","id_competencia":"a91c0e4b-2d38-4f6a-b7e5-0c1d9f8a3b26"}
 ```
 
-O valor do cookie no exemplo é fictício. A senha de Ana não aparece: o login já ocorreu. O corpo traz o que ela digitou, ainda sem data e sem emissor. Esses dois campos o servidor calcula (RF06, RNF04).
+Os valores do cookie, do token e dos identificadores são fictícios. A senha de Ana não aparece: o login já ocorreu. O corpo traz o que ela digitou, ainda sem data e sem emissor. Esses dois campos o servidor calcula (RF06, RNF04).
 
 ### Passo 6 — Classificação no servidor web
 
-O Nginx termina o TLS, reconhece que `/feedbacks` não é arquivo estático e abre HTTP para `127.0.0.1:8080`. Encaminha método, caminho, cabeçalhos e corpo. Acrescenta o fato de a requisição original ter sido HTTPS. Não lê o fato do feedback para tomar decisão.
+O Nginx termina o TLS, reconhece o prefixo `/api/` e abre HTTP para `aplicacao:8080`, na rede interna dos contêineres. Encaminha método, caminho, cabeçalhos e corpo. Acrescenta o fato de a requisição original ter sido HTTPS. Não lê o fato do feedback para tomar decisão.
 
 Se o processo da aplicação não responder, o Nginx devolve 503. Nada é gravado, porque a transação nem começou.
 
@@ -287,84 +282,72 @@ Se o processo da aplicação não responder, o Nginx devolve 503. Nada é gravad
 
 A aplicação executa, nesta ordem, e cada etapa tem um resultado observável:
 
-1. **Leitura.** Interpreta método, caminho e corpo. Corpo ilegível produz 400 e para.
-2. **Sessão.** Busca `SF_SESSAO` no SGBD. Ausente, expirada ou desconhecida produz 401 e a tela de login. Nenhuma linha de feedback é escrita.
+1. **Leitura.** Interpreta método, caminho e corpo. JSON ilegível produz 400 e para.
+2. **Sessão.** Busca `SF_SESSAO` no SGBD. Ausente, expirada ou desconhecida produz 401, e a interface leva Ana ao login. Nenhuma linha de feedback é escrita.
 3. **Conta.** Lê a usuária dona da sessão. Conta inativa produz 401, e a sessão é invalidada. A desativação feita pelo RH passa a valer sem esperar o cookie vencer (RF02).
-4. **Conferência da origem.** Confere `Origin` e o `token_conferencia` guardado na sessão no momento em que a tela foi gerada. Falha produz 403. Isso impede que outro sítio submeta o formulário usando o navegador já autenticado de Ana (OWASP, 2026a).
+4. **Conferência da origem.** Confere `Origin` e compara o cabeçalho `X-CSRF-Token` com o token guardado na sessão no login. Falha produz 403. Isso impede que outro sítio envie um comando usando o navegador já autenticado de Ana (OWASP, 2026a).
 5. **Autorização.** Enviar feedback é permitido a Colaborador e a Gestor. A consulta que monta a lista de receptores já restringiu quem pode ser escolhido. Se o receptor não estiver ativo, a resposta é 422.
-6. **Validação.** Fato vazio ou só com espaços viola RN01 e produz 422, com o formulário preenchido de novo. Tipo fora de positivo ou construtivo também produz 422. Competência em branco é aceita (RF06).
-7. **Token de formulário.** O identificador de uso único daquela tela é consumido. Se o mesmo `POST` chegar outra vez, por duplo acionamento ou por atualização indevida, o resultado é 409 e a segunda transação não insere outra linha.
+6. **Validação.** Fato vazio ou só com espaços viola RN01 e produz 422 com o campo e o motivo; a interface mantém o que foi digitado. Tipo fora de positivo ou construtivo também produz 422. Competência em branco é aceita (RF06).
+7. **Envio repetido.** A interface desativa o botão depois da confirmação, para que um duplo clique não gere dois envios. Nas respostas de rodada, a chave única no banco recusa a segunda gravação com 409 (MEC10).
 8. **Transação.** Insere o feedback com emissor igual à usuária da sessão, receptor, tipo, fato, texto, competência se houver, e o instante do servidor. Registra autor e instante para rastreabilidade (RNF04). Confirma a transação. Só então o feedback passa a ser imutável (RN02).
 9. **Notificação.** Na mesma transação, registra a notificação de Bruno na plataforma (RF09). Não há envio de e-mail nesta versão.
-10. **Resposta.** Monta `303` com `Location` apontando para a leitura do feedback criado. O log técnico leva o identificador da operação e o código produzido, sem o fato e sem o texto (Especificação suplementar, RNF28).
+10. **Resposta.** Monta `201` com o identificador e o tipo do feedback criado, em JSON. O log técnico leva o identificador da operação e o código produzido, sem o fato e sem o texto (Especificação suplementar, RNF28).
 
 Qualquer falha entre o início e a confirmação desfaz a transação. O resultado visível é 500, e a garantia mínima do UC04 se mantém: não fica feedback pela metade.
 
 ### Passo 8 — Geração e retorno da resposta
 
 ```http
-HTTP/1.1 303 See Other
-Location: /feedbacks/8d2f0c7a-4b19-4e0a-9c33-1a6e5b7d90f2
+HTTP/1.1 201 Created
+Location: /api/feedbacks/8d2f0c7a-4b19-4e0a-9c33-1a6e5b7d90f2
+Content-Type: application/json; charset=utf-8
 Cache-Control: no-store
-Content-Length: 0
+
+{"id":"8d2f0c7a-4b19-4e0a-9c33-1a6e5b7d90f2","tipo":"POSITIVO"}
 ```
 
-O servidor web devolve esses bytes no canal TLS. O navegador, diante de 303, emite sozinho:
-
-```http
-GET /feedbacks/8d2f0c7a-4b19-4e0a-9c33-1a6e5b7d90f2 HTTP/1.1
-Host: feedback.exemplo.br
-Cookie: SF_SESSAO=7f3c9a2e0b1846d5a1c44e90
-Accept: text/html
-```
-
-Esse GET repete sessão, autorização e a regra de visibilidade. Ana é a emissora, então RN04 permite a leitura. A aplicação responde 200 com o HTML da confirmação e da lista de feedbacks que ela deu. Se Bruno tentasse esse mesmo endereço, também poderia ver, porque é o receptor. Uma terceira pessoa, fora do gestor de Bruno e do RH, receberia 403, mesmo com o identificador em mãos.
+O servidor web devolve esses bytes no canal TLS. Para abrir o feedback depois, a interface faz `GET /api/feedbacks/{id}`, que repete sessão, autorização e a regra de visibilidade. Ana é a emissora, então RN04 permite a leitura. Bruno também poderia ver, porque é o receptor. Uma terceira pessoa, fora do gestor de Bruno e do RH, receberia 403, mesmo com o identificador em mãos.
 
 ### Passo 9 — Renderização
 
-O navegador analisa o HTML. Para cada folha de estilo, script e imagem referidos, emite um GET. Exemplo:
-
-```http
-GET /estaticos/app.css HTTP/1.1
-Host: feedback.exemplo.br
-```
-
-O servidor web responde 200 com o arquivo e `Cache-Control` adequado a recurso estático. Essa requisição não entra no servidor de aplicação e não consulta sessão de negócio. Em seguida o navegador calcula o layout, inclusive na largura de um celular (RNF01), associa os rótulos aos campos (RNF06) e apresenta a confirmação. A renderização termina no cliente. Nenhum software do servidor “desenha” a tela; eles produzem a representação que o navegador desenha.
+A interface lê o 201 e troca a tela sem recarregar a página: mostra a confirmação e, se o feedback fosse construtivo, ofereceria “Criar plano de ação” (RF10). O HTML, o CSS e o script dessa tela vieram no primeiro acesso, servidos pelo servidor web sem passar pela aplicação e sem consultar sessão de negócio. Em seguida o navegador calcula o layout, inclusive na largura de um celular (RNF01), associa os rótulos aos campos (RNF06) e apresenta a confirmação. A renderização termina no cliente. Nenhum software do servidor “desenha” a tela; eles produzem a representação que o navegador desenha.
 
 ## 4.5 Sessão HTTP e manutenção de estado
 
 ### 4.5.1 Por que a sessão existe
 
-O protocolo não carrega, de uma requisição para a outra, a identidade de Ana (FIELDING; NOTTINGHAM; RESCHKE, 2022). Sem um mecanismo adicional, o `POST /feedbacks` chegaria anônimo e o servidor não poderia preencher o emissor nem aplicar RN04.
+O protocolo não carrega, de uma requisição para a outra, a identidade de Ana (FIELDING; NOTTINGHAM; RESCHKE, 2022). Sem um mecanismo adicional, o `POST /api/feedbacks` chegaria anônimo e o servidor não poderia preencher o emissor nem aplicar RN04.
 
 O mecanismo desta seção é sessão no servidor identificada por cookie (BARTH, 2011; OWASP, 2026b):
 
 - No login bem-sucedido, a aplicação cria um registro de sessão no SGBD e manda o identificador só no `Set-Cookie`.
 - O identificador é opaco e aleatório. Não é o e-mail, não é o perfil e não é um número sequencial de usuário.
 - A cada requisição seguinte o navegador devolve o cookie. A aplicação lê o registro, recarrega a conta e só então executa a operação.
-- O registro guarda: identificador da sessão, identificador da conta, instante de criação, instante do último uso, instante de expiração e o token de conferência dos formulários.
+- O registro guarda: identificador da sessão, identificador da conta, instante de criação, instante do último uso, instante de expiração e o token anti-CSRF.
 - O registro não guarda senha, fato, texto de feedback nem lista de permissões copiada. O perfil é lido da conta a cada requisição.
 
 Guardar o perfil só dentro de um token auto contido no navegador atrasaria o efeito da desativação e da troca de perfil feitas pelo RH. Qualquer desenho desse tipo precisaria, ainda assim, de uma consulta ao servidor para revogar o token. A fonte autoritativa já fica, então, no servidor.
 
 ### 4.5.2 Ciclo de vida da sessão
 
-**Criação, no UC01.** `GET /login` devolve o formulário sem cookie de sessão. `POST /login` envia e-mail e senha no corpo, sob HTTPS. A aplicação localiza a conta ativa, confere a senha com função de derivação de chave (bcrypt, scrypt ou Argon2, conforme a especificação suplementar reescreve o RNF03) e, se conferir, invalida qualquer sessão anterior daquele login ainda aberta no mesmo navegador, grava a sessão nova e responde:
+**Criação, no UC01.** Sem sessão, a interface mostra a tela de login. `POST /api/sessao` envia e-mail e senha em JSON, sob HTTPS. A aplicação localiza a conta ativa, confere a senha com Argon2id (MEC05) e, se conferir, invalida qualquer sessão anterior daquele login ainda aberta no mesmo navegador, grava a sessão nova e responde:
 
 ```http
-HTTP/1.1 303 See Other
-Location: /meu-desenvolvimento
+HTTP/1.1 200 OK
 Set-Cookie: SF_SESSAO=7f3c9a2e0b1846d5a1c44e90; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800
+Content-Type: application/json; charset=utf-8
 Cache-Control: no-store
+
+{"perfil":"COLABORADOR","token_csrf":"c4e8b1d07a"}
 ```
 
-Trocar o identificador no momento do login evita fixação de sessão: um identificador que o navegador já tivesse antes da senha ser aceita deixa de valer (OWASP, 2026b). O destino do Colaborador é “Meu desenvolvimento” (RF20). O do Gestor é “Meu time” (RF21). O do RH é a área de cadastros. Essa escolha ocorre no servidor, com base no perfil recarregado, e aparece no `Location`.
+Trocar o identificador no momento do login evita fixação de sessão: um identificador que o navegador já tivesse antes da senha ser aceita deixa de valer (OWASP, 2026b). O destino do Colaborador é “Meu desenvolvimento” (RF20). O do Gestor é “Meu time” (RF21). O do RH é a área de cadastros. A interface escolhe a tela a partir do perfil devolvido; como o servidor autoriza cada chamada, abrir outra tela não dá acesso a dados de outro perfil.
 
 **Uso.** Cada operação de negócio repete os passos 2 a 5 da seção 4.4. A sessão prova quem chama. Não prova, sozinha, que essa pessoa pode ver aquele feedback.
 
-**Expiração.** Parâmetros de projeto, a validar com a equipe: 30 minutos sem uso, ou no máximo 8 horas desde o login. O `Max-Age` do exemplo acompanha o limite absoluto de 8 horas. Expirada, a sessão é recusada com 401 e a pessoa volta ao login. Trabalho já gravado no SGBD não se perde. Rascunho de avaliação de rodada, quando existir, está no banco, não no cookie, e continua disponível no próximo login dentro do prazo da rodada.
+**Expiração.** Parâmetros de projeto, a validar com a equipe: 30 minutos sem uso, ou no máximo 8 horas desde o login. O `Max-Age` do exemplo acompanha o limite absoluto de 8 horas. Expirada, a sessão é recusada com 401 e a interface volta ao login. Trabalho já gravado no SGBD não se perde. Rascunho de avaliação de rodada, quando existir, está no banco, não no cookie, e continua disponível no próximo login dentro do prazo da rodada.
 
-**Saída.** `POST /logout` apaga o registro no SGBD e envia `Set-Cookie` com prazo vencido, para o navegador descartar o identificador. Um cookie antigo deixa de abrir tela.
+**Saída.** `POST /api/sessao/encerramento` apaga o registro no SGBD e envia `Set-Cookie` com prazo vencido, para o navegador descartar o identificador. Um cookie antigo deixa de abrir tela.
 
 **Bloqueio de credencial.** Após cinco senhas erradas consecutivas na mesma conta, a conta fica temporariamente impedida de abrir sessão nova (RNF23). A resposta visível permanece a do 401 genérico.
 
@@ -375,16 +358,16 @@ Tabela 4.5 — Estados do sistema e o lugar em que são mantidos.
 | Estado | Onde vive | Duração | Exemplo |
 |---|---|---|---|
 | Conta autenticada | SGBD, apontada pelo cookie | Até sair, expirar ou a conta ser desativada | Ana permanece a emissora em vários POST |
-| Conferência do formulário | Registro da sessão | Até o POST correspondente | Token da tela de feedback |
-| Uso único do envio | Registro da sessão, consumido no primeiro POST válido | Uma submissão | Segundo clique recebe 409 |
-| Campos ainda não enviados | Memória do navegador, no formulário | Até enviar, cancelar ou fechar a tela | Fato digitado e ainda não gravado |
-| Feedback, rodada, plano, notificação | SGBD | Conforme as regras de retenção e de imutabilidade | O feedback depois do 303 |
-| Filtro de histórico | Consulta da URL no GET | A duração daquele endereço | Período e competência em RF22 |
+| Token anti-CSRF | Registro da sessão e memória da interface | Até sair ou expirar | Cabeçalho `X-CSRF-Token` de cada comando |
+| Resposta de rodada enviada | SGBD, com chave única | Definitiva | Segundo envio recebe 409 |
+| Campos ainda não enviados | Memória do navegador, na tela | Até enviar, cancelar ou fechar a tela | Fato digitado e ainda não gravado |
+| Feedback, rodada, plano, notificação | SGBD | Conforme as regras de retenção e de imutabilidade | O feedback depois do 201 |
+| Filtro de histórico | Consulta da URL no GET à API | Uma requisição | Período e competência em RF22 |
 | Permissão | Calculada no servidor a cada requisição, a partir da conta e de RN04 | Uma requisição | Gestor de outro time recebe 403 |
 
 Cancelar o formulário antes do envio descarta só o estado do navegador. Não há o que desfazer no SGBD (fluxo alternativo do UC04).
 
-O que não é estado de autorização: texto guardado pelo script da página, campo oculto com o nome do perfil, ou link com o identificador de outra pessoa. Qualquer um desses pode ser alterado no cliente. A requisição seguinte continua passando pela autorização do servidor.
+O que não é estado de autorização: o perfil guardado pela interface para montar o menu, ou o identificador de um registro de outra pessoa. Qualquer um desses pode ser alterado no cliente. A requisição seguinte continua passando pela autorização do servidor.
 
 ### 4.5.4 O que a sessão não é
 
@@ -400,14 +383,14 @@ Tabela 4.6 — Formas de invocação.
 
 | Forma | Quem inicia | Como o servidor web invoca a aplicação | Exemplo | Resultado |
 |---|---|---|---|---|
-| Endereço digitado ou favorito | Pessoa | Proxy HTTP interno | `GET /login` | 200 e o HTML do formulário, sem sessão |
-| Link ou botão de navegação | Pessoa | Proxy HTTP interno | `GET /meu-desenvolvimento` | 200 e o painel, ou 401 se a sessão não existir |
-| Submissão de formulário | Pessoa | Proxy HTTP interno, com corpo | `POST /feedbacks` | 303 e registro confirmado, ou 422 sem registro |
-| Redirecionamento | Navegador, ao ver 303 | Proxy HTTP interno | `GET` do `Location` | 200 e a tela de confirmação |
-| Recurso citado pela página | Navegador, ao analisar o HTML | Não invoca a aplicação | `GET /estaticos/app.css` | 200 e o arquivo |
-| Reenvio do mesmo formulário | Pessoa ou navegador | Proxy HTTP interno | Segundo `POST /feedbacks` com o mesmo token de uso único | 409 e uma única linha |
-| Endereço de registro alheio | Pessoa ou ferramenta | Proxy HTTP interno | `GET` do feedback de outro time | 403, sem o corpo do feedback |
-| Saída | Pessoa | Proxy HTTP interno | `POST /logout` | Sessão apagada e cookie vencido |
+| Endereço digitado ou favorito | Pessoa | Não invoca a aplicação | `GET /` | 200 e o HTML de entrada; sem sessão, a interface mostra o login |
+| Arquivo citado pela interface | Navegador, ao analisar o HTML | Não invoca a aplicação | `GET /estaticos/app.js` | 200 e o arquivo |
+| Login | Pessoa | Proxy HTTP interno, com corpo | `POST /api/sessao` | 200, cookie e token anti-CSRF, ou 401 |
+| Consulta pela interface | Pessoa, ao navegar | Proxy HTTP interno | `GET /api/paineis/meu-desenvolvimento` | 200 e o JSON do painel, ou 401 se a sessão não existir |
+| Comando pela interface | Pessoa, ao confirmar | Proxy HTTP interno, com corpo | `POST /api/feedbacks` | 201 e registro confirmado, ou 422 sem registro |
+| Reenvio das respostas de rodada | Pessoa ou navegador | Proxy HTTP interno | Segundo `POST /api/rodadas/{id}/envio` | 409 e uma única gravação |
+| Registro alheio | Pessoa ou ferramenta | Proxy HTTP interno | `GET /api/feedbacks/{id}` de outro time | 403, sem o corpo do feedback |
+| Saída | Pessoa | Proxy HTTP interno | `POST /api/sessao/encerramento` | Sessão apagada e cookie vencido |
 | Serviço fora do ar | Qualquer forma anterior | A invocação interna falha | Qualquer caminho da aplicação | 503 gerado pelo servidor web |
 
 A invocação interna é um proxy reverso: o Nginx abre uma requisição HTTP nova para o processo que já está em execução. Não se cria um processo do sistema operacional a cada clique, como faria o modelo antigo de CGI. Também não se embute a aplicação no processo do servidor web. O processo separado permite reiniciar a aplicação sem abandonar a terminação TLS, e impede acesso direto à porta 8080 a partir da rede externa.
@@ -416,22 +399,21 @@ Resultado por etapa, no envio bem-sucedido do feedback de Ana:
 
 | Etapa | Resultado |
 |---|---|
-| Gesto no formulário | Requisição POST montada; banco intacto |
+| Confirmação na tela | Requisição POST montada com JSON; banco intacto |
 | DNS | Endereço IP do servidor web |
 | TCP | Conexão na porta 443, ou reúso da conexão já aberta |
 | TLS | Canal cifrado terminado no servidor web |
 | Servidor web | Requisição HTTP interna, com o corpo íntegro |
 | Sessão e conta | Identidade de Ana e perfil Colaborador recarregados |
-| Validação | Entrada aceita, ou 422 com o formulário preservado |
+| Validação | Entrada aceita, ou 422 com o campo e o motivo |
 | Transação | Uma linha de feedback e uma notificação, confirmadas juntas |
-| Resposta 303 | Navegador instruído a fazer GET de leitura |
-| GET seguinte | HTML de confirmação, se RN04 permitir |
-| Estáticos | CSS e script aplicados pelo navegador |
+| Resposta 201 | JSON com o identificador do feedback |
+| Interface | Tela atualizada a partir do JSON, sem recarregar a página |
 | Tela | Ana vê o feedback na lista dos que ela enviou; Bruno o verá no painel |
 
-No login, as mesmas etapas de rede produzem outro resultado de aplicação: ou sessão nova e 303 para o painel do perfil, ou 401 sem `Set-Cookie` de sessão. A senha não é gravada. Só o verificador derivado dela já estava no SGBD, desde o cadastro feito pelo RH.
+No login, as mesmas etapas de rede produzem outro resultado de aplicação: ou sessão nova, 200 com o perfil e a interface no painel do perfil, ou 401 sem `Set-Cookie` de sessão. A senha não é gravada. Só o verificador derivado dela já estava no SGBD, desde o cadastro feito pelo RH.
 
-Na abertura de uma rodada com muitos participantes, a forma de invocação é a mesma submissão `POST`. O resultado de negócio é outro: ou todas as avaliações previstas são geradas e a rodada muda de estado, ou a transação inteira é desfeita (RNF12 e RNF19 da especificação suplementar). O navegador recebe, respectivamente, 303 ou uma tela de erro. Não recebe uma rodada pela metade.
+Na abertura de uma rodada com muitos participantes, a forma de invocação é o comando `POST /api/rodadas`. O resultado de negócio é outro: ou todas as avaliações previstas são geradas e a rodada muda de estado, ou a transação inteira é desfeita (RNF12 e RNF19 da especificação suplementar). O navegador recebe, respectivamente, 201 ou um erro. Não recebe uma rodada pela metade.
 
 ## 4.7 Rastreabilidade
 
@@ -441,13 +423,13 @@ Tabela 4.7 — Decisões deste item e o requisito que cada uma atende.
 |---|---|---|
 | Uso exclusivo pelo navegador, sem aplicativo nativo | RNF01, RNF13 | Os fluxos da seção 4.4 e da Tabela 4.6 são HTTP de navegador |
 | HTTPS com TLS terminado no servidor web | RNF03, RI03 | POST de login e de feedback só segue depois do TLS |
-| HTML das telas gerado na aplicação | RNF05, RNF06, RNF17 | 422 devolve o formulário com rótulos, erro no campo e texto preservado |
+| Interface no navegador e API JSON na mesma origem (MEC03) | RNF05, RNF06, RNF17, RNF21 | 422 devolve o campo e o motivo; a interface mostra o erro junto do campo sem apagar o texto |
 | Autorização em toda requisição, relendo a conta | RF01, RF02, RN04, RNF21 | 401 sem sessão; 403 fora de RN04; conta inativa perde a sessão na hora |
 | Emissor e instante definidos no servidor | RF06, RNF04 | O corpo do POST não é a fonte desses dois dados |
-| Transação única no envio e na abertura de rodada | RN02, RNF19, garantia mínima do UC04 | Falha produz 500 sem linha parcial; reenvio do mesmo formulário produz 409 |
-| Cookie de sessão opaco, HttpOnly, Secure, SameSite=Lax | RNF03, RNF21 | O script da página não lê a sessão; POST de outra origem não a apresenta |
+| Transação única no envio e na abertura de rodada | RN02, RNF19, garantia mínima do UC04 | Falha produz 500 sem linha parcial; reenvio das respostas de rodada produz 409 |
+| Cookie de sessão opaco, HttpOnly, Secure, SameSite=Lax | RNF03, RNF21 | O script da página não lê a sessão; comando de outra origem não traz o token anti-CSRF |
 | Log sem conteúdo de feedback nem senha | Especificação suplementar, RNF28 | O passo 10 da seção 4.4 restringe o que é registrado |
-| Página autenticada com `Cache-Control: no-store` | RNF03, RN04 | Resposta de feedback não fica em cache compartilhado |
+| Resposta autenticada da API com `Cache-Control: no-store` | RNF03, RN04 | Resposta de feedback não fica em cache compartilhado |
 | Arquivo estático sem passar pela aplicação | Separação da Tabela 4.1 | CSS não executa regra de negócio |
 
 Os identificadores RF, RN e RNF sem outra indicação são os da Lista geral de requisitos, versão 0.3. Onde o número só existe na especificação suplementar ISO/IEC 25010, o texto diz isso. Os RF da IEEE 830 não são citados aqui, porque a numeração daquele arquivo não é a da lista geral. A exceção é RI03, identificador exclusivo daquele documento.
@@ -457,7 +439,7 @@ Os identificadores RF, RN e RNF sem outra indicação são os da Lista geral de 
 Para o conjunto permanecer consistente:
 
 - O diagrama de implantação mostra navegador, servidor web, servidor de aplicação e SGBD, com HTTPS só entre navegador e servidor web, e com o SGBD alcançável só pela aplicação.
-- O envio de feedback, o login, a saída e a abertura de rodada aparecem como operações invocadas por POST, com a autorização no componente de aplicação, não no navegador.
+- O envio de feedback, o login, a saída e a abertura de rodada aparecem como comandos `POST` na API, com a autorização no componente de aplicação, não no navegador.
 - O cookie não vira atributo de negócio no modelo de dados conceitual. O registro de sessão é mecanismo de execução. Se for modelado, fica identificado como apoio operacional, separado de Feedback e de Conversa agendada.
 - Nenhuma operação de caso de uso depende de API pública ou de integração com RH.
 
@@ -491,4 +473,4 @@ A minuta deste item foi redigida com apoio do Grok, da xAI, no Cursor, em 29 de 
 
 > C:\Users\vitor\Downloads\Enunciado_Parte_III_Arquitetura_final_v2.pdf PESSOA 2 : Seção 4. Ambiente operacional web: browser, servidor web e de aplicação, HTTP, ciclo da requisição, sessões e formas de invocação.
 
-A ferramenta leu o enunciado da Parte III e os artefatos já versionados do repositório (requisitos, caso de uso UC04, dicionário de dados e especificação suplementar) para situar o ciclo no sistema de feedback. A autoria e a responsabilidade pelo conteúdo permanecem com a Pessoa 2. O revisor designado pela equipe não pode ser o autor.
+A ferramenta leu o enunciado da Parte III e os artefatos já versionados do repositório (requisitos, caso de uso UC04, dicionário de dados e especificação suplementar) para situar o ciclo no sistema de feedback. A autoria e a responsabilidade pelo conteúdo permanecem com Vitoria Luz.

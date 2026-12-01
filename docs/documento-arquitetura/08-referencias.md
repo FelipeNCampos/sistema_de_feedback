@@ -30,7 +30,7 @@ RESCORLA, E. **The Transport Layer Security (TLS) Protocol Version 1.3**. RFC 84
 
 W3C. **Web Content Accessibility Guidelines (WCAG) 2.2**. W3C Recommendation, 5 out. 2023. Disponível em: https://www.w3.org/TR/WCAG22/. Acesso em: 29 nov. 2026.
 
-<!-- Referências citadas na Seção 5.3 (PESSOA 5). Ao montar a lista final, intercalar em ordem alfabética com as das demais seções. -->
+<!-- Referências citadas na Seção 5.3 (Gabriel Matos). Ao montar a lista final, intercalar em ordem alfabética com as das demais seções. -->
 
 ANTHROPIC. **Claude Code** (modelo Claude Opus 5.5). Assistente de IA para programação. 2026. Disponível em: https://claude.com/claude-code. Acesso em: 29 e 30 nov. 2026 e 1 dez. 2026. Questão: Apêndice I, Seções I.3, I.5 e I.6.
 
